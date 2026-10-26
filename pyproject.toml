@@ -1,0 +1,53 @@
+[project]
+name = "dl-02456"
+version = "0.1.0"
+description = "Add your description here"
+authors = [
+    { name = "Carl Villads Priisholm", email = "s225807@dtu.dk" },
+    { name = "Emilie Kuszon", email = "s221718@dtu.dk" },
+    { name = "Markus Rex", email = "s221745@dtu.dk" },
+    { name = "Jonathan Ulrich", email = "s203882@dtu.dk" },
+    { name = "Linus Werren", email = "s253406@dtu.dk" },
+]
+requires-python = ">=3.12"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "mlflow>=3.17.2",
+    "numpy>=2.5.4",
+    "pyyaml>=6.0.3",
+    "scikit-learn>=1.9.1",
+    "seaborn>=0.13.2",
+    "torch>=2.14,<2.15",
+    "torchvision>=0.29,<0.30",
+    "tqdm>=4.70.1",
+]
+
+[tool.uv]
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cu126", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true
+
+[project.scripts]
+dl-02456 = "dl_02456:main"
+
+[build-system]
+requires = ["uv_build>=0.13.5,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+development = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.1.1",
+    "ruff>=0.17.2",
+]
