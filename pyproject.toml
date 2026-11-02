@@ -39,7 +39,8 @@ url = "https://download.pytorch.org/whl/cu126"
 explicit = true
 
 [project.scripts]
-dl-02456 = "dl_02456:main"
+train-model = "dl_02456.train:main"
+verify-environment = "dl_02456.verify_environment:main"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
@@ -51,3 +52,19 @@ development = [
     "pytest>=9.1.1",
     "ruff>=0.17.2",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.format]
+docstring-code-format = false
+
+[tool.ruff.lint]
+select = ["D", "E4", "E7", "E9", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
