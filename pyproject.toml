@@ -26,11 +26,15 @@ dependencies = [
 [project.scripts]
 train-model = "dl_02456.train:main"
 predict-model = "dl_02456.predict:main"
-verify-environment = "dl_02456.verify_environment:main"
 
 [build-system]
 requires = ["uv_build>=0.9,<0.12"]
 build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+exclude = [".git", ".venv"]
 
 [tool.ruff.format]
 docstring-code-format = false
@@ -43,3 +47,10 @@ convention = "numpy"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.4",
+]
