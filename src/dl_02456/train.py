@@ -30,7 +30,7 @@ def main() -> None:
 
     tracking_uri = configure_tracking_mlflow(config.experiment_name)
     print(f"Tracking URI: {tracking_uri}")
-    with mlflow.start_run(run_name=config.run_name) as run:
+    with mlflow.start_run(run_name=config.run) as run:
         mlflow.set_tags(collect_tags(device, dtype))
         mlflow.log_params(config.as_dict())
         mlflow.log_dict(config.as_dict(), "config.yaml")
