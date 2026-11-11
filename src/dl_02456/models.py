@@ -24,7 +24,7 @@ class TrajectoryModel(nn.Module, ABC):
     def calc_time_derivatives(
         self, t: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Return x(t), dx/dt and d2x/dt2."""
+        """Return x(t), dx/dt and d^2x/dt^2."""
         if not t.requires_grad:
             t = t.detach().requires_grad_(True)
 
@@ -54,7 +54,7 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
         return cls(config.hidden_unit_count)
 
     def reset_params(self) -> None:
-        """Initialise weights with Glorot-uniform and biases with zeros."""
+        """Initialise weights and biases with zeros."""
         for layer in (self.hidden_layer, self.output_layer):
             # Maybe xavier uniform? https://en.wikipedia.org/wiki/Weight_initialization#Glorot_initialization
             nn.init.uniform_(layer.weight)
