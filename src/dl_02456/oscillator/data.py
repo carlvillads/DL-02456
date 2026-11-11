@@ -86,17 +86,18 @@ def generate_training_data(
     return ts, compute_exact_displacement(ts, params)
 
 
-def generate_collation_times(
+def generate_collocation_times(
     point_count: int,
     interval: tuple[float, float],
     random_state: torch.Generator | None = None,
     requires_grad: bool = False,
 ) -> torch.Tensor:
+    """Sample collocation times for the physics loss."""
     lower_bound, upper_bound = interval
     t = lower_bound + (upper_bound - lower_bound) * torch.rand(
         point_count, 1, generator=random_state
     )
-    return t.requires_grad(requires_grad)
+    return t.requires_grad_(requires_grad)
 
 
 def generate_eval_times(point_count: int, interval: tuple[float, float]) -> torch.Tensor:
