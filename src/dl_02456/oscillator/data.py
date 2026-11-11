@@ -5,6 +5,13 @@ from dataclasses import dataclass
 
 import torch
 
+TRAINING_INTERVAL = (0.0, 0.5)
+INFERENCE_INTERVAL = (0.0, 1.0)
+# Eq. (3), Eq. (5)
+INITIAL_TIME = 0.0
+INITIAL_DISPLACEMENT = 1.0
+INITIAL_VELOCITY = 0.0
+
 
 @dataclass(frozen=True)
 class OscillatorParams:
@@ -45,7 +52,7 @@ class OscillatorParams:
         return 1.0 / (2.0 * math.cos(self.phase))
 
 
-def compute_actual_displacement(time: torch.Tensor, params: OscillatorParams) -> torch.Tensor:
+def compute_exact_displacement(time: torch.Tensor, params: OscillatorParams) -> torch.Tensor:
     """Closed form solution x(t) in eq 5."""  # noqa: D401
     return (
         torch.exp(-params.dampning_rate * time)
@@ -58,25 +65,25 @@ def compute_actual_displacement(time: torch.Tensor, params: OscillatorParams) ->
 def generate_training_data(
     point_count: int,
     interval: tuple[float, float],
-    seed: int,
     params: OscillatorParams,
     sampling_method: str = "uniform_grid",
+    seed: int = 0,
 ) -> tuple[torch.Tensor, torch.Tensor]:
+    """Sample observation times in the open interval and evaluate Eq. (5) at them."""
     lower_bound, upper_bound = interval
-
     if sampling_method == "uniform_grid":
-        t = torch.linspace(lower_bound, upper_bound, point_count + 2)[1:-1]
-    elif sampling_method == "unform_random":
+        ts = torch.linspace(lower_bound, upper_bound, point_count + 2)[1:-1]
+    elif sampling_method == "uniform_random":
         random_state = torch.Generator().manual_seed(seed)
-        t = lower_bound + (upper_bound - lower_bound) * torch.rand(
+        ts = lower_bound + (upper_bound - lower_bound) * torch.rand(
             point_count, generator=random_state
         )
-        t = torch.sort(t).values
+        ts = torch.sort(ts).values
     else:
-        raise ValueError(f"unknown sampling method: {sampling_method}.")
+        raise ValueError(f"Unknown sampling method: {sampling_method}")
 
-    t = t.unsqueeze(1)
-    return t, compute_actual_displacement(t, params)
+    ts = ts.unsqueeze(1)
+    return ts, compute_exact_displacement(ts, params)
 
 
 def generate_collation_times(

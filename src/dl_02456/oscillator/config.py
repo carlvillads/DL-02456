@@ -1,0 +1,47 @@
+from dataclasses import dataclass
+
+from dl_02456.oscillator.data import OscillatorParams
+from dl_02456.utils.config import ExperimentConfig
+
+# just add more options in the future if we need them.
+AVAILABLE_SAMPLING_METHODS = {"uniform_grid", "uniform_random"}
+
+
+@dataclass(frozen=True, kw_only=True)
+class OscillatorConfig(ExperimentConfig):
+    """Dampened oscillator."""
+
+    # oscillator settings
+    mass: float
+    friction_coeff: float
+    spring_const: float
+
+    # data settings
+    point_count: int
+    sampling_method: str
+    training_interval: tuple[float, float]
+    inference_interval: tuple[float, float]
+    eval_resolution: int
+
+    # model settings
+    hidden_unit_count: int
+    lambda_phys: float
+    lambda_ic: float
+
+    def __post_init__(self) -> None:
+        super().__post_init__()
+        if self.sampling_method not in AVAILABLE_SAMPLING_METHODS:
+            raise ValueError(
+                f"sampling_method must be one of {sorted(AVAILABLE_SAMPLING_METHODS)}, "
+                f"not '{self.sampling_method}'."
+            )
+        for interval_name in ("training_interval", "inference_interval"):
+            lower_bound, upper_bound = getattr(self, interval_name)
+            if lower_bound >= upper_bound:
+                raise ValueError(f"{interval_name} must satisfy lower bound < upper bound.")
+
+    @property
+    def oscillator_params(self) -> OscillatorParams:
+        return OscillatorParams(
+            mass=self.mass, friction_coeff=self.friction_coeff, spring_const=self.spring_const
+        )

@@ -1,0 +1,78 @@
+"""Torch models."""
+
+from abc import ABC, abstractmethod
+
+import torch
+from torch import nn
+
+from dl_02456.oscillator.config import OscillatorConfig
+
+
+# Use this as the base model for the oscillator models
+class TrajectoryModel(nn.Module, ABC):
+    """Base class for networks that map times of shape `(N, 1)` to displacements of shape `(N, 1)`."""
+
+    @classmethod
+    @abstractmethod
+    def from_config(cls, config: OscillatorConfig) -> TrajectoryModel:
+        """Construct model from loaded configuration."""
+
+    @abstractmethod
+    def forward(self, t: torch.Tensor) -> torch.Tensor:
+        """Return x(t)."""
+
+    def calc_time_derivatives(
+        self, t: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return x(t), dx/dt and d2x/dt2."""
+        if not t.requires_grad:
+            t = t.detach().requires_grad_(True)
+
+        displacement = self(t)
+        velocity = torch.autograd.grad(
+            displacement, t, torch.ones_like(displacement), create_graph=True
+        )[0]
+        acceleration = torch.autograd.grad(
+            velocity, t, torch.ones_like(velocity), create_graph=True
+        )[0]
+
+        return displacement, velocity, acceleration
+
+
+class SingleHiddenLayerNetwork(TrajectoryModel):
+    """Network x(t) = W2 tanh(W1 t + b1) + b2."""
+
+    def __init__(self, hidden_unit_count: int):
+        super().__init__()
+        self.hidden_layer = nn.Linear(1, hidden_unit_count)
+        self.output_layer = nn.Linear(hidden_unit_count, 1)
+        self.reset_params()
+
+    @classmethod
+    def from_config(cls, config: OscillatorConfig) -> SingleHiddenLayerNetwork:
+        """Build network from config."""
+        return cls(config.hidden_unit_count)
+
+    def reset_params(self) -> None:
+        """Initialise weights with Glorot-uniform and biases with zeros."""
+        for layer in (self.hidden_layer, self.output_layer):
+            # Maybe xavier uniform? https://en.wikipedia.org/wiki/Weight_initialization#Glorot_initialization
+            nn.init.uniform_(layer.weight)
+            nn.init.zeros_(layer.bias)
+
+    def forward(self, t: torch.Tensor) -> torch.Tensor:
+        """Return x(t)."""
+        return self.output_layer(torch.tanh(self.hidden_layer(t)))
+
+
+# Remember to update when adding more models
+MODEL_REGISTRY: dict[str, type[TrajectoryModel]] = {
+    "oscillator_single_hidden_layer": SingleHiddenLayerNetwork,
+}
+
+
+def build_model(config: OscillatorConfig) -> TrajectoryModel:
+    """Build model requested in the config."""
+    if config.model not in MODEL_REGISTRY:
+        raise ValueError(f"Unknown model: {config.model}")
+    return MODEL_REGISTRY[config.model].from_config(config)
