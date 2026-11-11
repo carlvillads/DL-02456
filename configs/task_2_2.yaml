@@ -12,6 +12,7 @@ spring_const: 500.0
 
 # data settings
 point_count: 10
+collocation_point_count: 100
 sampling_method: uniform_grid
 training_interval: [0.0, 0.5]
 inference_interval: [0.0, 1.0]

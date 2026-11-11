@@ -18,6 +18,7 @@ class OscillatorConfig(ExperimentConfig):
 
     # data settings
     point_count: int
+    collocation_point_count: int
     sampling_method: str
     training_interval: tuple[float, float]
     inference_interval: tuple[float, float]
@@ -42,6 +43,7 @@ class OscillatorConfig(ExperimentConfig):
 
     @property
     def oscillator_params(self) -> OscillatorParams:
+        """Return oscillator parameters."""
         return OscillatorParams(
             mass=self.mass, friction_coeff=self.friction_coeff, spring_const=self.spring_const
         )
