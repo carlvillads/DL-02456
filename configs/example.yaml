@@ -2,6 +2,7 @@
 run: run1
 experiment_name: experiment_name
 model: modelname
+device: cpu
 seed: 666
 precision: float32
 
