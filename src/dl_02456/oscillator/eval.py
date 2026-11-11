@@ -16,7 +16,7 @@ from dl_02456.oscillator.data import (
 class Evaluation:
     """Prediction and exact solution on a dense grid."""
 
-    ts: torch.Tensor
+    times: torch.Tensor
     prediction: torch.Tensor
     exact: torch.Tensor
     metrics: dict[str, float]
@@ -40,8 +40,7 @@ def compute_interval_mse(
 
 def evaluate(model: TrajectoryModel, config: OscillatorConfig, device: torch.device) -> Evaluation:
     """Evaluate `model` on the inference interval against eq. 5."""
-    times = generate_eval_times(config.eval_resolution, config.inference_interval)
-    times.to(device)
+    times = generate_eval_times(config.eval_resolution, config.inference_interval).to(device)
 
     with torch.no_grad():
         prediction = model(times)
