@@ -26,6 +26,16 @@ CHECKPOINT_DIR = "checkpoint"
 
 @dataclass
 class RunResult:
+    """Run results.
+
+    Display
+    -----
+    Run ID as str
+    Model used: Trajectory Model
+    Loss history as float
+    Figure
+    """
+
     run_id: str
     model: TrajectoryModel
     loss_history: list[float]
