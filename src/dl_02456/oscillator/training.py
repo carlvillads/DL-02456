@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 import torch
+from tqdm import tqdm
 
 from dl_02456.models import TrajectoryModel
 from dl_02456.oscillator.config import OscillatorConfig
@@ -45,7 +46,7 @@ def train(
         return loss
 
     loss_history = []
-    for iteration in range(config.iter_count):
+    for iteration in tqdm(range(config.iter_count), desc="Training model"):
         loss = optimizer.step(closure)
         loss_history.append(loss.item())
         if log is not None and iteration % config.log_interval == 0:
