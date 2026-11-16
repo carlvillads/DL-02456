@@ -90,6 +90,7 @@ class ExperimentConfig:
         return AVAILABLE_PRECISIONS[self.precision]
 
     def as_dict(self) -> dict[str, Any]:
+        """Return the fields of a dataclass instance as a new dictionary mapping field names to field values."""
         return {
             key: list(value) if isinstance(value, tuple) else value
             for key, value in asdict(self).items()

@@ -1,3 +1,5 @@
+"""Configuration for the dampened oscillator experiment."""
+
 from dataclasses import dataclass
 
 from dl_02456.oscillator.data import OscillatorParams
@@ -29,7 +31,7 @@ class OscillatorConfig(ExperimentConfig):
     lambda_phys: float
     lambda_ic: float
 
-    def __post_init__(self) -> None:
+    def __post_init__(self) -> None:  # noqa: D105
         super().__post_init__()
         if self.sampling_method not in AVAILABLE_SAMPLING_METHODS:
             raise ValueError(
