@@ -80,8 +80,8 @@ def train(
 # The old training func
 def train_with_autograd(
     model: TrajectoryModel,
-    training_times: torch.Tensor,
-    training_displacements: torch.Tensor,
+    t_data: torch.Tensor,
+    x_data: torch.Tensor,
     config: OscillatorConfig,
     log: MetricLogger | None = None,
 ) -> list[float]:
@@ -95,7 +95,7 @@ def train_with_autograd(
 
     def closure() -> torch.Tensor:
         optimizer.zero_grad()
-        residual = model(training_times) - training_displacements
+        residual = model(t_data) - x_data
         loss = residual.pow(2).mean()
         loss.backward()
         return loss
