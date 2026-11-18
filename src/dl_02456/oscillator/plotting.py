@@ -17,12 +17,13 @@ from dl_02456.oscillator.eval import Evaluation
 def plot_reference(
     axis,
     params: OscillatorParams,
-    training_times=None,
-    training_displacements=None,
+    t_data=None,
+    x_data=None,
     training_interval: tuple[float, float] = TRAINING_INTERVAL,
     evaluation_interval: tuple[float, float] = INFERENCE_INTERVAL,
     evaluation_point_count: int = 500,
 ):
+    """Plot exact solution, training interval, and training data if it isn't `None`."""
     evaluation_times = generate_eval_times(evaluation_point_count, evaluation_interval)
     axis.plot(
         evaluation_times,
@@ -32,10 +33,8 @@ def plot_reference(
         label="Exact solution",
     )
     axis.axvspan(*training_interval, color="tab:blue", alpha=0.08, label="Training interval")
-    if training_times is not None:
-        axis.scatter(
-            training_times, training_displacements, color="tab:red", zorder=3, label="Training data"
-        )
+    if t_data is not None:
+        axis.scatter(t_data, x_data, color="tab:red", zorder=3, label="Training data")
     axis.set_xlabel("t")
     axis.set_ylabel("x(t)")
     return axis
@@ -44,6 +43,7 @@ def plot_reference(
 def plot_prediction(
     axis, times, prediction, label: str, color: str | None = "tab:orange", **kwargs
 ):
+    """Plot network prediction."""
     axis.plot(times, prediction, color=color, label=label, **kwargs)
     return axis
 
@@ -58,8 +58,8 @@ def plot_loss_history(axis, loss_history, label: str | None = None):
 
 def plot_training_result(
     evaluation: Evaluation,
-    training_times,
-    training_displacements,
+    t_data,
+    x_data,
     loss_history: list[float],
     config: OscillatorConfig,
 ) -> Figure:
@@ -68,8 +68,8 @@ def plot_training_result(
     plot_reference(
         solution_axis,
         config.oscillator_params,
-        training_times,
-        training_displacements,
+        t_data,
+        x_data,
         training_interval=config.training_interval,
         evaluation_interval=config.inference_interval,
         evaluation_point_count=config.eval_resolution,
