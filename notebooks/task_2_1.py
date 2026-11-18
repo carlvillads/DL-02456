@@ -46,8 +46,8 @@ plot_reference(
     TRAINING_INTERVAL,
     eval_point_count=POINT_COUNT,
     eval_interval=INFERENCE_INTERVAL,
-    training_times=training_times,
-    training_displacements=training_displacements,
+    t_data=training_times,
+    x_data=training_displacements,
 )
 axis.set_title("Task 2.1")
 plt.show()
