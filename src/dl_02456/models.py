@@ -8,6 +8,36 @@ from torch import nn
 from dl_02456.oscillator.config import OscillatorConfig
 
 
+@dataclass
+class ParameterGradients:
+    W1: torch.Tensor
+    b1: torch.Tensor
+    W2: torch.Tensor
+    b2: torch.Tensor
+
+    def __add__(self, other: ParameterGradients) -> ParameterGradients:
+        """Add two sets of parameters together parameter by parameter."""
+        return ParameterGradients(
+            W1=self.W1 + other.W1,
+            b1=self.b1 + other.b1,
+            W2=self.W2 + other.W2,
+            b2=self.b2 + other.b2,
+        )
+
+    def __mul__(self, scalar: float) -> ParameterGradients:
+        """Multiply all gradients with a scalar."""
+        return ParameterGradients(
+            W1=scalar * self.W1,
+            b1=scalar * self.b1,
+            W2=scalar * self.W2,
+            b2=scalar * self.b2,
+        )
+
+    # makes sure that the multiplication works in multiple scenarios:
+    # <https://stackoverflow.com/questions/5181320/under-what-circumstances-are-rmul-called>
+    __rmul__ = __mul__
+
+
 # Use this as the base model for the oscillator models
 class TrajectoryModel(nn.Module, ABC):
     """Base class for networks that map times of shape `(N, 1)` to displacements of shape `(N, 1)`."""
