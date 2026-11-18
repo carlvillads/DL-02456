@@ -17,24 +17,24 @@ INITIAL_VELOCITY = 0.0
 class OscillatorParams:
     """Dampened harminic oscillator (eq. 1)."""
 
-    mass: float = 1.0
-    friction_coeff: float = 5.0
-    spring_const: float = 500.0
+    mass: float = 1.0  # m
+    friction_coeff: float = 5.0  # mu
+    spring_const: float = 500.0  # k
 
     @property
-    def dampning_rate(self) -> float:
+    def delta(self) -> float:
         r"""`delta`."""
         return self.friction_coeff / (2.0 * self.mass)
 
     @property
-    def nat_freq(self) -> float:
+    def omega_0(self) -> float:
         """Natural frequency, omega_0."""
         return math.sqrt(self.spring_const / self.mass)
 
     @property
-    def dampened_freq(self) -> float:
+    def omega(self) -> float:
         """Dampened frequency, omega."""
-        discr = self.nat_freq**2 - self.dampning_rate**2
+        discr = self.omega_0**2 - self.delta**2
 
         if discr <= 0.0:
             raise ValueError("closed form solution (eq. 5)")
@@ -42,24 +42,19 @@ class OscillatorParams:
         return math.sqrt(discr)
 
     @property
-    def phase(self) -> float:
+    def phi(self) -> float:
         """Phase aka phi."""
-        return math.atan(-self.dampning_rate / self.dampened_freq)
+        return math.atan(-self.delta / self.omega)
 
     @property
-    def amplitude(self) -> float:
+    def A(self) -> float:
         """A."""
-        return 1.0 / (2.0 * math.cos(self.phase))
+        return 1.0 / (2.0 * math.cos(self.phi))
 
 
-def compute_exact_displacement(time: torch.Tensor, params: OscillatorParams) -> torch.Tensor:
+def compute_exact_displacement(t: torch.Tensor, params: OscillatorParams) -> torch.Tensor:
     """Closed form solution x(t) in eq 5."""  # noqa: D401
-    return (
-        torch.exp(-params.dampning_rate * time)
-        * 2.0
-        * params.amplitude
-        * torch.cos(params.phase + params.dampened_freq * time)
-    )
+    return torch.exp(-params.delta * t) * 2.0 * params.A * torch.cos(params.phi + params.omega * t)
 
 
 def generate_training_data(

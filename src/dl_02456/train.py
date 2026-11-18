@@ -70,15 +70,15 @@ def run_experiment(config: OscillatorConfig) -> RunResult:
             "MPS (apple scilicon) does not support float64 (i think). Set 'device: cpu' or lower precision."
         )
 
-    training_times, training_displacements = generate_training_data(
+    t_data, x_data = generate_training_data(
         config.point_count,
         config.training_interval,
         config.oscillator_params,
         config.sampling_method,
         config.seed,
     )
-    training_times = training_times.to(device)
-    training_displacements = training_displacements.to(device)
+    t_data = t_data.to(device)
+    x_data = x_data.to(device)
 
     model = build_model(config).to(device)
 
@@ -94,7 +94,7 @@ def run_experiment(config: OscillatorConfig) -> RunResult:
             mlflow.log_metrics(metrics, step=iteration)
 
         start_time = time.perf_counter()
-        loss_history = train(model, training_times, training_displacements, config, record)
+        loss_history = train(model, t_data, x_data, config, record)
         mlflow.log_metric("training_duration_seconds", time.perf_counter() - start_time)
 
         evaluation = evaluate(model, config, device)
@@ -105,9 +105,7 @@ def run_experiment(config: OscillatorConfig) -> RunResult:
             save_checkpoint(checkpoint_path, model, config, evaluation.metrics)
             mlflow.log_artifact(str(checkpoint_path), CHECKPOINT_DIR)
 
-        figure = plot_training_result(
-            evaluation, training_times.cpu(), training_displacements.cpu(), loss_history, config
-        )
+        figure = plot_training_result(evaluation, t_data.cpu(), x_data.cpu(), loss_history, config)
         mlflow.log_figure(figure, "solution.png")
         print(f"Run {run.info.run_id} finished.")
 
