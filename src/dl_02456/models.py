@@ -80,6 +80,28 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
         """Build network from config."""
         return cls(config.hidden_unit_count)
 
+    # The parameters
+    # These return the nn.Linear parameters so optimizer, state_dict and saved checkpoints are unaffected.
+    @property
+    def W1(self) -> nn.Parameter:
+        """Hidden layer weights W(1), shape `(H,1)`."""
+        return self.hidden_layer.weight
+
+    @property
+    def b1(self) -> nn.Parameter:
+        """Hidden layer biases b(1), shape `(H,)`."""
+        return self.hidden_layer.bias
+
+    @property
+    def W2(self) -> nn.Parameter:
+        """Output layer weights W(2), shape `(1,H)`."""
+        return self.output_layer.weight
+
+    @property
+    def b2(self) -> nn.Parameter:
+        """Output layer bias b(2), shape `(1,)`."""
+        return self.output_layer.bias
+
     def reset_params(self) -> None:
         """Initialise weights and biases with zeros."""
         for layer in (self.hidden_layer, self.output_layer):
