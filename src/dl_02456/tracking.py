@@ -1,9 +1,8 @@
-import getpass
-import hashlib
+"""MLFlow tracking setup."""
+
 import os
 import platform
 import socket
-import subprocess
 from pathlib import Path
 
 import mlflow
@@ -11,6 +10,7 @@ import torch
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 TRACKING_URI_DEFAULT = f"sqlite:///{ROOT_DIR.joinpath('mlflow.db').as_posix()}"
+
 
 def configure_tracking_mlflow(experiment_name: str) -> str:
     tracking_uri = os.environ.get("TRACKING_URI_MLFLOW_02456", TRACKING_URI_DEFAULT)
