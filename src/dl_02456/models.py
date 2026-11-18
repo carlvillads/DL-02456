@@ -51,22 +51,18 @@ class TrajectoryModel(nn.Module, ABC):
     def forward(self, t: torch.Tensor) -> torch.Tensor:
         """Return x(t)."""
 
-    def calc_time_derivatives(
+    def compute_time_derivatives_autograd(
         self, t: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Return x(t), dx/dt and d^2x/dt^2."""
+        """Return x(t), dx/dt and d^2x/dt^2 with autograd."""
         if not t.requires_grad:
             t = t.detach().requires_grad_(True)
 
-        displacement = self(t)
-        velocity = torch.autograd.grad(
-            displacement, t, torch.ones_like(displacement), create_graph=True
-        )[0]
-        acceleration = torch.autograd.grad(
-            velocity, t, torch.ones_like(velocity), create_graph=True
-        )[0]
+        x = self(t)
+        dx_dt = torch.autograd.grad(x, t, torch.ones_like(x), create_graph=True)[0]
+        d2x_dt2 = torch.autograd.grad(dx_dt, t, torch.ones_like(dx_dt), create_graph=True)[0]
 
-        return displacement, velocity, acceleration
+        return x, dx_dt, d2x_dt2
 
 
 class SingleHiddenLayerNetwork(TrajectoryModel):
