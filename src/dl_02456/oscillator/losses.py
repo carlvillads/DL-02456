@@ -4,6 +4,9 @@ import torch
 
 from dl_02456.models import ParameterGradients, SingleHiddenLayerNetwork
 from dl_02456.oscillator.data import (
+    INITIAL_DISPLACEMENT,
+    INITIAL_TIME,
+    INITIAL_VELOCITY,
     OscillatorParams,
 )
 
@@ -63,3 +66,34 @@ def loss_phys(
     grad_L_phys = sum_over_points(2 * r / N_c, grad_r)
 
     return L_phys, grad_L_phys
+
+
+def loss_ic(model: SingleHiddenLayerNetwork) -> tuple[torch.Tensor, ParameterGradients]:
+    """L_IC = (x(0) - 1)^2 + (x'(0) - 0)^2, eq. 3, and gradient."""
+    t_0 = torch.full((1, 1), INITIAL_TIME, device=model.W2.device)
+
+    x, dx_dt, _ = model.compute_time_derivatives(t_0)
+    grad_x, grad_dx_dt, _ = model.compute_gradient_table(t_0)
+
+    error_x = x - INITIAL_DISPLACEMENT
+    error_dx_dt = dx_dt - INITIAL_VELOCITY
+    L_IC = torch.sum(error_x**2 + error_dx_dt**2)
+
+    # DOUBLECHECK THESE EQUATIONS PLEASE
+    # dL_IC/dtheta = 2 (x(0) - 1) dx(0)/dtheta + 2 (x'(0) - 0) dx'(0)/dtheta
+    grad_L_IC = sum_over_points(2 * error_x, grad_x) + sum_over_points(2 * error_dx_dt, grad_dx_dt)
+
+    return L_IC, grad_L_IC
+
+
+def combined_loss(
+    model: SingleHiddenLayerNetwork,
+    t_data: torch.Tensor,
+    x_data: torch.Tensor,
+    t_colloc: torch.Tensor,
+    params: OscillatorParams,
+    lambda_phys: float,
+    lambda_ic: float,
+) -> tuple[torch.Tensor, ParameterGradients]:
+    """L = L_data + lambda_phys * L_phys + lambda_IC * L_IC, eq. 7, and gradient."""
+    ...
