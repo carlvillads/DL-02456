@@ -73,7 +73,7 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
         super().__init__()
         self.hidden_layer = nn.Linear(1, hidden_unit_count)
         self.output_layer = nn.Linear(hidden_unit_count, 1)
-        self.reset_params()
+        self.reset_parameters()
 
     @classmethod
     def from_config(cls, config: OscillatorConfig) -> SingleHiddenLayerNetwork:
@@ -102,12 +102,10 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
         """Output layer bias b(2), shape `(1,)`."""
         return self.output_layer.bias
 
-    def reset_params(self) -> None:
-        """Initialise weights and biases with zeros."""
-        for layer in (self.hidden_layer, self.output_layer):
-            # Maybe xavier uniform? https://en.wikipedia.org/wiki/Weight_initialization#Glorot_initialization
-            nn.init.uniform_(layer.weight)
-            nn.init.zeros_(layer.bias)
+    def reset_parameters(self) -> None:
+        """Initialise weights and biases with pytorch default for `nn.Linear`."""
+        self.hidden_layer.reset_parameters()
+        self.output_layer.reset_parameters()
 
     def forward(self, t: torch.Tensor) -> torch.Tensor:
         """Return x(t)."""
