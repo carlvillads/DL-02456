@@ -77,13 +77,13 @@ def loss_ic(model: SingleHiddenLayerNetwork) -> tuple[torch.Tensor, ParameterGra
 
     error_x = x - INITIAL_DISPLACEMENT
     error_dx_dt = dx_dt - INITIAL_VELOCITY
-    L_IC = torch.sum(error_x**2 + error_dx_dt**2)
+    L_ic = torch.sum(error_x**2 + error_dx_dt**2)
 
     # DOUBLECHECK THESE EQUATIONS PLEASE
     # dL_IC/dtheta = 2 (x(0) - 1) dx(0)/dtheta + 2 (x'(0) - 0) dx'(0)/dtheta
-    grad_L_IC = sum_over_points(2 * error_x, grad_x) + sum_over_points(2 * error_dx_dt, grad_dx_dt)
+    grad_L_ic = sum_over_points(2 * error_x, grad_x) + sum_over_points(2 * error_dx_dt, grad_dx_dt)
 
-    return L_IC, grad_L_IC
+    return L_ic, grad_L_ic
 
 
 def combined_loss(
@@ -96,4 +96,11 @@ def combined_loss(
     lambda_ic: float,
 ) -> tuple[torch.Tensor, ParameterGradients]:
     """L = L_data + lambda_phys * L_phys + lambda_IC * L_IC, eq. 7, and gradient."""
-    ...
+    L_data, grad_L_data = loss_data(model, t_data, x_data)
+    L_phys, grad_L_phys = loss_phys(model, t_colloc, params)
+    L_ic, grad_L_ic = loss_ic(model)
+
+    L_total = L_data + lambda_phys * L_phys + lambda_ic * L_ic
+    grad_L_total = grad_L_data + lambda_phys * grad_L_phys + lambda_ic * grad_L_ic
+
+    return L_total, grad_L_total
