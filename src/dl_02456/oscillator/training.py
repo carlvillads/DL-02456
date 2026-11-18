@@ -7,7 +7,6 @@ from tqdm import tqdm
 
 from dl_02456.models import ParameterGradients, SingleHiddenLayerNetwork, TrajectoryModel
 from dl_02456.oscillator.config import OscillatorConfig
-from dl_02456.oscillator.data import generate_collocation_times
 from dl_02456.oscillator.losses import combined_loss, loss_data, loss_ic, loss_phys
 from dl_02456.utils.config import ExperimentConfig
 
@@ -37,15 +36,12 @@ def train(
     model: SingleHiddenLayerNetwork,
     t_data: torch.Tensor,
     x_data: torch.Tensor,
+    t_colloc: torch.Tensor,
     config: OscillatorConfig,
     log: MetricLogger | None = None,
 ) -> list[float]:
     """Fit model oscillator model with analytical gradients instead of autograd."""
     params = config.oscillator_params
-    t_colloc = generate_collocation_times(
-        config.collocation_point_count, config.inference_interval
-    ).to(t_data.device)
-
     optimizer = build_optimizer(model, config)
 
     @torch.no_grad()
