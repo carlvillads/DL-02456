@@ -1,5 +1,5 @@
 run: task_2_2_data_only_lbfgs
-experiment_name: dampened_oscillator_lbfgs
+experiment_name: dampened_oscillator
 model: oscillator_single_hidden_layer
 seed: 666
 precision: float64
