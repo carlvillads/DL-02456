@@ -54,7 +54,7 @@ def train(
         return L
 
     loss_history = []
-    for i in range(config.iter_count):
+    for i in tqdm(range(config.iter_count), desc="Training model"):
         L = optimizer.step(closure)
         loss_history.append(L.item())
 
