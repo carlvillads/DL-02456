@@ -32,11 +32,11 @@ training_times, training_displacements = generate_training_data(
     seed=SEED,
 )
 
-print(f"delta = {OSCILLATOR.dampning_rate}")
-print(f"omega_0 = {OSCILLATOR.nat_freq}")
-print(f"omega = {OSCILLATOR.dampened_freq}")
-print(f"phi = {OSCILLATOR.phase}")
-print(f"A = {OSCILLATOR.amplitude}")
+print(f"delta = {OSCILLATOR.delta}")
+print(f"omega_0 = {OSCILLATOR.omega_0}")
+print(f"omega = {OSCILLATOR.omega}")
+print(f"phi = {OSCILLATOR.phi}")
+print(f"A = {OSCILLATOR.A}")
 print("x(0) =", compute_actual_displacement(torch.tensor(INITIAL_TIME), OSCILLATOR).item())
 
 figure, axis = plt.subplots(figsize=(8, 4))
