@@ -1,10 +1,13 @@
-# %%
+# %% # noqa
 import matplotlib.pyplot as plt
 import torch
 
 from dl_02456.oscillator.data import (
+    INFERENCE_INTERVAL,
+    INITIAL_TIME,
+    TRAINING_INTERVAL,
     OscillatorParams,
-    compute_actual_displacement,
+    compute_exact_displacement,
     generate_training_data,
 )
 from dl_02456.oscillator.plotting import plot_reference
@@ -16,19 +19,12 @@ OSCILLATOR = OscillatorParams()
 SEED = 666
 POINT_COUNT = 10
 
-INITIAL_TIME = 0.0
-INITIAL_DISPLACEMENT = 1.0
-INITIAL_VELOCITY = 0.0
-
-TRAINING_INTERVAL = (0.0, 0.5)
-INFERENCE_INTERVAL = (0.0, 1.0)
-
 # %%
-training_times, training_displacements = generate_training_data(
+t_data, x_data = generate_training_data(
     point_count=POINT_COUNT,
     interval=TRAINING_INTERVAL,
-    sampling_method="uniform_grid",
     params=OSCILLATOR,
+    sampling_method="uniform_grid",
     seed=SEED,
 )
 
@@ -37,19 +33,17 @@ print(f"omega_0 = {OSCILLATOR.omega_0}")
 print(f"omega = {OSCILLATOR.omega}")
 print(f"phi = {OSCILLATOR.phi}")
 print(f"A = {OSCILLATOR.A}")
-print("x(0) =", compute_actual_displacement(torch.tensor(INITIAL_TIME), OSCILLATOR).item())
+print(f"x(0) = {compute_exact_displacement(torch.tensor(INITIAL_TIME), OSCILLATOR).item()}")
 
 figure, axis = plt.subplots(figsize=(8, 4))
 plot_reference(
     axis,
     OSCILLATOR,
-    TRAINING_INTERVAL,
-    eval_point_count=POINT_COUNT,
-    eval_interval=INFERENCE_INTERVAL,
-    t_data=training_times,
-    x_data=training_displacements,
+    t_data,
+    x_data,
+    training_interval=TRAINING_INTERVAL,
+    evaluation_interval=INFERENCE_INTERVAL,
 )
+axis.legend()
 axis.set_title("Task 2.1")
 plt.show()
-
-# %%
