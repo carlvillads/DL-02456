@@ -13,6 +13,7 @@ TRACKING_URI_DEFAULT = f"sqlite:///{ROOT_DIR.joinpath('mlflow.db').as_posix()}"
 
 
 def configure_tracking_mlflow(experiment_name: str) -> str:
+    """Config tracking to mlflow for experiment."""
     tracking_uri = os.environ.get("TRACKING_URI_MLFLOW_02456", TRACKING_URI_DEFAULT)
     mlflow.set_tracking_uri(tracking_uri)
     is_local_run = tracking_uri == TRACKING_URI_DEFAULT
@@ -24,6 +25,7 @@ def configure_tracking_mlflow(experiment_name: str) -> str:
 
 
 def describe_run_device(device: torch.device) -> str:
+    """Processor and machine used for run."""
     if device.type == "cuda":
         return torch.cuda.get_device_name(device)
     if device.type == "mps":
@@ -32,6 +34,7 @@ def describe_run_device(device: torch.device) -> str:
 
 
 def collect_tags(device: torch.device, dtype: torch.dtype) -> dict[str, str]:
+    """Device info for run."""
     tags = {
         "host.name": socket.gethostname(),
         "host.platform": platform.platform(),
