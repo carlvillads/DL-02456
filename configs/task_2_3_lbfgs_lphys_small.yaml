@@ -1,0 +1,30 @@
+run: task_2_3_pinn_lbfgs_small
+experiment_name: dampened_oscillator_lambda_tests
+model: oscillator_single_hidden_layer
+seed: 666
+precision: float64
+device: cpu
+
+# oscillator settings
+mass: 1.0
+friction_coeff: 5.0
+spring_const: 500.0
+
+# data settings
+point_count: 10
+collocation_point_count: 100
+sampling_method: uniform_grid
+training_interval: [0.0, 0.5]
+inference_interval: [0.0, 1.0]
+eval_resolution: 500
+
+# model settings
+hidden_unit_count: 32
+
+# optimizer settings
+optimizer: lbfgs
+lr: 1.0e-2
+iter_count: 20000
+log_interval: 100
+lambda_phys: 1.0e-5
+lambda_ic: 1.0
