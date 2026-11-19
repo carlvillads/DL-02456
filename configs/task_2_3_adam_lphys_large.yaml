@@ -1,4 +1,4 @@
-run: task_2_3_pinn_v1
+run: task_2_3_pinn_adam_large
 experiment_name: dampened_oscillator_lambda_tests
 model: oscillator_single_hidden_layer
 seed: 666
