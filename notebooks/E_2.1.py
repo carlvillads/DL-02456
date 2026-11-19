@@ -1,8 +1,11 @@
+"""Testing for task 2_1."""
+
 import matplotlib.pyplot as plt
 import numpy as np
 
 
 def cf_sol(reps: int = 10, m: float = 1, mu: float = 5, k: int = 500) -> list:
+    """Test for closed form solution."""
     ## constants
     # m mass, float
     # mu friction, float
