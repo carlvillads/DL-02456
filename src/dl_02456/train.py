@@ -29,12 +29,15 @@ FIG_DIR = ROOT_DIR.joinpath("figures")
 class RunResult:
     """Run results.
 
-    Display
-    -----
-    Run ID as str
-    Model used: Trajectory Model
-    Loss history as float
-    Figure
+    Parameters
+    ----------
+    run_id : str
+    model : TrajectoryModel
+    loss_history : list of float
+    evaluation : oscillator.eval.Evaluation
+    solution_figure : Figure
+    loss_figure : Figure
+    figure_dir : Path
     """
 
     run_id: str
