@@ -11,6 +11,8 @@ from dl_02456.oscillator.config import OscillatorConfig
 
 @dataclass
 class ParameterGradients:
+    """Weights and biases setup, addition and multiplication."""
+
     W1: torch.Tensor
     b1: torch.Tensor
     W2: torch.Tensor
@@ -109,8 +111,8 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
 
     def forward(self, t: torch.Tensor) -> torch.Tensor:
         """Return x(t), shape `(N,1)`."""
-        f = self.hidden_layer(t)  # pre-activations f = W1 t + b1, shpae (N,H)
-        h = torch.tanh(f)  # activations, shaæe (N,H)
+        f = self.hidden_layer(t)  # pre-activations f = W1 t + b1, shape (N,H)
+        h = torch.tanh(f)  # activations, shape (N,H)
         return self.output_layer(h)  # x = W2 h + b2, shape (N,1)
 
     def compute_activations(
@@ -118,9 +120,9 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Return h = tanh(f) and its first 3 derivatives in respsect to f."""
         f = self.hidden_layer(t)
-        h = torch.tanh(f)
+        h = torch.tanh(f)  # activation function
 
-        # DOUBLE CHECK THESE CACLULATIONS!
+        # DOUBLE CHECK THESE CACLULATIONS! / checked EK
         dh_df = 1 - h**2
         d2h_df2 = -2 * h * dh_df
         d3h_df3 = -2 * dh_df * (1 - 3 * h**2)
@@ -137,7 +139,7 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
         w1 = self.W1.T  # row vector w1[0,j] = W(1)_j
         w2 = self.W2  # row vector w2[0,j] = W(2)_j
 
-        # DOUBLE CHECK THESE CACLULATIONS!
+        # DOUBLE CHECK THESE CACLULATIONS! /checked EK
         x = h @ w2.T + self.b2  # x = sum_j W2_j h_j + b2
         dx_dt = (w1 * dh_df) @ w2.T  # x' = sum_j W2_j W1_j h'_j
         d2x_dt2 = (w1**2 * d2h_df2) @ w2.T  # x'' = sum_j W2_j W1_j^2 h''_j
@@ -184,7 +186,7 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
                 2
             ),  # W2_j (2 W1_j h''_j + W1_j^2 t h'''_j)
         )
-
+        # if t = 0, dx_dW1_j = 0, ddx_ddW1_j = W2_j*dh_df*b1_j
         return grad_x, grad_dx_dt, grad_d2x_dt2
 
 
