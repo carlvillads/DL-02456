@@ -1,27 +1,44 @@
-"""MLFlow tracking setup."""
+"""MLflow tracking setup and logging helpers."""
 
+import logging
 import os
 import platform
 import socket
+import subprocess
 from pathlib import Path
 
 import mlflow
 import torch
+from mlflow.data.numpy_dataset import NumpyDataset
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
-TRACKING_URI_DEFAULT = f"sqlite:///{ROOT_DIR.joinpath('mlflow.db').as_posix()}"
+TRACKING_URI = f"sqlite:///{ROOT_DIR.joinpath('mlflow.db').as_posix()}"
+
+# stop annoying info log
+os.environ.setdefault("MLFLOW_UV_AUTO_DETECT", "false")
+# disable telemtry
+os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 
 
-def configure_tracking_mlflow(experiment_name: str) -> str:
+# stop annoying pickle warninig
+class _PickleWarningFilter(logging.Filter):
+    """Class to stop MLflow warning about pickles..."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Keep every record except the pickle warning."""
+        return "Pickle or CloudPickle" not in record.getMessage()
+
+
+logging.getLogger("mlflow.pytorch").addFilter(_PickleWarningFilter())
+
+
+def configure_tracking_mlflow(experiment_name: str) -> None:
     """Config tracking to mlflow for experiment."""
-    tracking_uri = os.environ.get("TRACKING_URI_MLFLOW_02456", TRACKING_URI_DEFAULT)
-    mlflow.set_tracking_uri(tracking_uri)
-    is_local_run = tracking_uri == TRACKING_URI_DEFAULT
-    if is_local_run and mlflow.get_experiment_by_name(experiment_name) is None:
-        artifact_location = (ROOT_DIR.joinpath("mlruns", experiment_name)).as_uri()
+    mlflow.set_tracking_uri(TRACKING_URI)
+    if mlflow.get_experiment_by_name(experiment_name) is None:
+        artifact_location = ROOT_DIR.joinpath("mlruns", experiment_name).as_uri()
         mlflow.create_experiment(experiment_name, artifact_location)
     mlflow.set_experiment(experiment_name)
-    return tracking_uri
 
 
 def describe_run_device(device: torch.device) -> str:
@@ -44,5 +61,32 @@ def collect_tags(device: torch.device, dtype: torch.dtype) -> dict[str, str]:
         "device.type": device.type,
         "device.name": describe_run_device(device),
         "precision": str(dtype).removeprefix("torch."),
+        "mlflow.source.git.commit": get_git_commit(),
     }
     return {key: value for key, value in tags.items() if value is not None}
+
+
+# this is useful in case we find a bug in the model code and have to rerun a training, then we can
+# see what version of the code each model was trained on.
+def get_git_commit() -> str | None:
+    """Return the hash of the currently checked-out commit."""
+    try:
+        completed_process = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT_DIR, capture_output=True, text=True, check=True
+        )
+    except OSError, subprocess.CalledProcessError:
+        return None
+    return completed_process.stdout.strip()
+
+
+def log_np_dataset(
+    name: str, context: str, features: torch.Tensor, targets: torch.Tensor | None = None
+) -> NumpyDataset:
+    """Record tensors as a dataset input of the current active run and then return the dataste."""
+    dataset = mlflow.data.from_numpy(
+        features.detach().cpu().numpy(),
+        targets=targets.detach().cpu().numpy() if targets is not None else None,
+        name=name,
+    )
+    mlflow.log_input(dataset, context=context)
+    return dataset

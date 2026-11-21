@@ -45,6 +45,8 @@ class ExperimentConfig:
     lr: float
     iter_count: int
     log_interval: int
+    # shown as the run description in MLflow. it is not logged as a parameter!
+    description: str = ""
 
     def __post_init__(self) -> None:
         """Convert every field, including subclass fields, to its declared type and then validate."""

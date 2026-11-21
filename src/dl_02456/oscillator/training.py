@@ -32,6 +32,37 @@ def set_gradients(model: SingleHiddenLayerNetwork, grad_L: ParameterGradients) -
     model.b2.grad = grad_L.b2
 
 
+def compute_gradient_norm(grad: ParameterGradients) -> float:
+    """Ecludian norm of all parameter gradients."""
+    squared_norm = sum(g.pow(2).sum() for g in (grad.W1, grad.b1, grad.W2, grad.b2))
+    return torch.sqrt(squared_norm).item()  # returns a number, not a tensor!
+
+
+@torch.no_grad()  # turn off auto gradient calculations
+def compute_training_metrics(
+    model: SingleHiddenLayerNetwork,
+    t_data: torch.Tensor,
+    x_data: torch.Tensor,
+    t_colloc: torch.Tensor,
+    config: OscillatorConfig,
+) -> dict[str, float]:
+    """Return every loss term and its gradient norm. Evaluated at the current parameters."""
+    L_data, grad_L_data = loss_data(model, t_data, x_data)
+    L_phys, grad_L_phys = loss_phys(model, t_colloc, config.oscillator_params)
+    L_ic, grad_L_ic = loss_ic(model)
+    L_total = L_data + config.lambda_phys * L_phys + config.lambda_ic * L_ic
+
+    return {
+        "train/total_loss": L_total.item(),
+        "train/data_loss": L_data.item(),
+        "train/physics_loss": L_phys.item(),
+        "train/ic_loss": L_ic.item(),
+        "gradient_norm/data": compute_gradient_norm(grad_L_data),
+        "gradient_norm/physics_weighted": config.lambda_phys * compute_gradient_norm(grad_L_phys),
+        "gradient_norm/ic_weighted": config.lambda_ic * compute_gradient_norm(grad_L_ic),
+    }
+
+
 def train(
     model: SingleHiddenLayerNetwork,
     t_data: torch.Tensor,
@@ -58,18 +89,8 @@ def train(
         L = optimizer.step(closure)
         loss_history.append(L.item())
 
-        if log is not None and i % config.log_interval == 0:
-            with torch.no_grad():
-                L_data, _ = loss_data(model, t_data, x_data)
-                L_phys, _ = loss_phys(model, t_colloc, params)
-                L_ic, _ = loss_ic(model)
-            metrics = {
-                "total_loss": L.item(),
-                "data_loss": L_data.item(),
-                "physics_loss": L_phys.item(),
-                "ic_loss": L_ic.item(),
-            }
-            log(metrics, i)
+        if log is not None and (i % config.log_interval == 0 or i == config.iter_count - 1):
+            log(compute_training_metrics(model, t_data, x_data, t_colloc, config), i)
 
     return loss_history
 

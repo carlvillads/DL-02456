@@ -5,7 +5,7 @@ from pathlib import Path
 
 from mlflow.cli import cli
 
-_PROJECT_ROOT = CONFIG_DIR = Path(__file__).resolve().parents[3]
+_PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 
 def launch() -> None:  # noqa: D103
