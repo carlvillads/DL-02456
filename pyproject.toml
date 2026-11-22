@@ -37,7 +37,7 @@ build-backend = "uv_build"
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-exclude = [".git", ".venv"]
+exclude = [".git", ".venv", "notebooks"]
 
 [tool.ruff.format]
 docstring-code-format = false
