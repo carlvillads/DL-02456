@@ -7,6 +7,7 @@ from dl_02456.utils.config import ExperimentConfig
 
 # just add more options in the future if we need them.
 AVAILABLE_SAMPLING_METHODS = {"uniform_grid", "uniform_random"}
+AVAILABLE_GRADIENT_METHODS = {"analytical", "autograd"}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -30,6 +31,7 @@ class OscillatorConfig(ExperimentConfig):
     hidden_unit_count: int
     lambda_phys: float
     lambda_ic: float
+    grad_method: str = "analytical"
 
     def __post_init__(self) -> None:  # noqa: D105
         super().__post_init__()
