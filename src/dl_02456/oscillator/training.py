@@ -70,7 +70,7 @@ def train(
     t_colloc: torch.Tensor,
     config: OscillatorConfig,
     log: MetricLogger | None = None,
-) -> list[float]:
+) -> list[dict[str, float]]:
     """Fit model oscillator model with analytical gradients instead of autograd."""
     params = config.oscillator_params
     optimizer = build_optimizer(model, config)
@@ -84,15 +84,20 @@ def train(
 
         return L
 
-    loss_history = []
-    for i in tqdm(range(config.iter_count), desc="Training model"):
-        L = optimizer.step(closure)
-        loss_history.append(L.item())
+    history = []
+    for i in tqdm(range(config.iter_count + 1), desc="Training model"):
+        # iteration 0 records the initialised network!
+        if i > 0:
+            optimizer.step(closure)
 
-        if log is not None and (i % config.log_interval == 0 or i == config.iter_count - 1):
-            log(compute_training_metrics(model, t_data, x_data, t_colloc, config), i)
+        if i % config.log_interval == 0 or i == config.iter_count:
+            metrics = compute_training_metrics(model, t_data, x_data, t_colloc, config)
+            history.append({"iteration": i, **metrics})
 
-    return loss_history
+            if log is not None:
+                log(metrics, i)
+
+    return history
 
 
 # The old training func
