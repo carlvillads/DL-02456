@@ -120,7 +120,9 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Return h = tanh(f) and its first 3 derivatives in respsect to f."""
         f = self.hidden_layer(t)
-        h = torch.tanh(f)  # activation function
+        h = torch.tanh(f)  # activation function.
+        # `h` is called sigma elsewhere, but ain't nobody got time fo that with all these
+        # derivatives.
 
         # DOUBLE CHECK THESE CACLULATIONS! / checked EK
         dh_df = 1 - h**2
