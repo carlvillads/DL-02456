@@ -1,3 +1,5 @@
+"""Functions to verify our analytical gradients from 2.3 for task 2.4."""
+
 import torch
 
 from dl_02456.models import ParameterGradients, SingleHiddenLayerNetwork, build_model
