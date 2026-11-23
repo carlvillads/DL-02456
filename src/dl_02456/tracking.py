@@ -94,6 +94,7 @@ def log_np_dataset(
 
 
 def find_latest_run_id(experiment_name: str, run_name: str) -> str:
+    """See <https://mlflow.org/docs/latest/ml/tracking/>."""
     mlflow.set_tracking_uri(TRACKING_URI)
     runs = mlflow.search_runs(
         experiment_names=[experiment_name],
@@ -108,6 +109,7 @@ def find_latest_run_id(experiment_name: str, run_name: str) -> str:
 
 
 def load_logged_history(run_id: str) -> list[dict[str, float]]:
+    """See <https://mlflow.org/docs/latest/ml/tracking/>."""
     mlflow.set_tracking_uri(TRACKING_URI)
     return mlflow.artifacts.load_dict(f"runs:/{run_id}/training/history.json")["history"]
 
