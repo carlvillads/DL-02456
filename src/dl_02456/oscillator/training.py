@@ -108,7 +108,7 @@ def train_with_autograd(
     config: OscillatorConfig,
     log: MetricLogger | None = None,
 ) -> list[float]:
-    """Fit model oscillator model."""
+    """**DEPRECATED**"""  # noqa
     if config.lambda_phys != 0.0 or config.lambda_ic != 0.0:
         # TODO: from task 2.3 and onwards
         raise NotImplementedError
