@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import mlflow
+import numpy as np
 import torch
 from mlflow.data.numpy_dataset import NumpyDataset
 
@@ -90,3 +91,28 @@ def log_np_dataset(
     )
     mlflow.log_input(dataset, context=context)
     return dataset
+
+
+def find_latest_run_id(experiment_name: str, run_name: str) -> str:
+    mlflow.set_tracking_uri(TRACKING_URI)
+    runs = mlflow.search_runs(
+        experiment_names=[experiment_name],
+        filter_string=f"attributes.run_name = '{run_name}' AND attributes.status = 'FINISHED'",
+        order_by=["attributes.start_time DESC"],
+        max_results=1,
+        output_format="list",
+    )
+    if len(runs) == 0:
+        raise ValueError(f"No finished run called '{run_name}' in experiment '{experiment_name}'.")
+    return runs[0].info.run_id
+
+
+def load_logged_history(run_id: str) -> list[dict[str, float]]:
+    mlflow.set_tracking_uri(TRACKING_URI)
+    return mlflow.artifacts.load_dict(f"runs:/{run_id}/training/history.json")["history"]
+
+
+def load_logged_predictions(run_id: str) -> tuple[np.ndarray, np.ndarray]:
+    mlflow.set_tracking_uri(TRACKING_URI)
+    table = mlflow.load_table("evaluation/predictions.json", run_ids=[run_id])
+    return table["t"].to_numpy(), table["x_predicted"].to_numpy()
