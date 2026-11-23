@@ -42,7 +42,7 @@ class RunResult:
     run_id : str
     model_id : str
     model : TrajectoryModel
-    loss_history : list of float
+    history : list of dict
     evaluation : oscillator.eval.Evaluation
     solution_figure : Figure
     loss_figure : Figure
@@ -52,7 +52,7 @@ class RunResult:
     run_id: str
     model_id: str
     model: TrajectoryModel
-    loss_history: list[float]
+    history: list[dict[str, float]]
     evaluation: Evaluation
     solution_figure: Figure
     loss_figure: Figure
@@ -120,7 +120,7 @@ def log_run_arrays(
     t_data: torch.Tensor,
     x_data: torch.Tensor,
     t_colloc: torch.Tensor,
-    loss_history: list[float],
+    history: list[dict[str, float]],
     evaluation: Evaluation,
 ) -> None:
     """Log raw arrays used for the figures so we have the possibility of remaking them without re-training."""
@@ -140,9 +140,9 @@ def log_run_arrays(
             x_data=x_data.cpu().numpy(),
             t_colloc=t_colloc.cpu().numpy(),
         )
-        np.save(dir_.joinpath("loss_history.npy"), np.asarray(loss_history))
         mlflow.log_artifact(str(dir_.joinpath("training_points.npz")), "data")
-        mlflow.log_artifact(str(dir_.joinpath("loss_history.npy")), "training")
+
+    mlflow.log_dict({"history": history}, "training/history.json")
 
 
 def run_experiment(config: OscillatorConfig, fig_dir: Path = FIG_DIR) -> RunResult:
@@ -192,7 +192,7 @@ def run_experiment(config: OscillatorConfig, fig_dir: Path = FIG_DIR) -> RunResu
             mlflow.log_metrics(metrics, step=iteration)
 
         start_time = time.perf_counter()
-        loss_history = train(model, t_data, x_data, t_colloc, config, record)
+        history = train(model, t_data, x_data, t_colloc, config, record)
         mlflow.log_metric("train/duration_seconds", time.perf_counter() - start_time)
 
         evaluation = evaluate(model, config, device)
@@ -205,7 +205,7 @@ def run_experiment(config: OscillatorConfig, fig_dir: Path = FIG_DIR) -> RunResu
             dataset=evaluation_dataset,
         )
 
-        log_run_arrays(t_data, x_data, t_colloc, loss_history, evaluation)
+        log_run_arrays(t_data, x_data, t_colloc, history, evaluation)
 
         # Only mark the collocation points if physics loss is used!
         solution_figure = create_solution_figure(
@@ -215,7 +215,7 @@ def run_experiment(config: OscillatorConfig, fig_dir: Path = FIG_DIR) -> RunResu
             config,
             t_colloc.cpu() if config.lambda_phys > 0 else None,
         )
-        loss_figure = create_loss_fig(loss_history)
+        loss_figure = create_loss_fig(history)
 
         run_figure_dir = fig_dir.joinpath(
             config.experiment_name, f"{config.run}_{run.info.run_id[:8]}"
@@ -231,7 +231,7 @@ def run_experiment(config: OscillatorConfig, fig_dir: Path = FIG_DIR) -> RunResu
         run.info.run_id,
         model_info.model_id,
         model,
-        loss_history,
+        history,
         evaluation,
         solution_figure,
         loss_figure,

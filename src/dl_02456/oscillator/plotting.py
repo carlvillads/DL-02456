@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import torch
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
@@ -23,6 +24,13 @@ _PRED_COLOR = "C1"
 _DATA_COLOR = "C2"
 _COLLOC_COLOR = "C3"
 _TRAIN_INTERVAL_COLOR = "C7"
+_COMPARISON_COLORS = ("C1", "C3", "C4", "C5", "C6", "C8", "C9")
+LOSS_TERM_LABELS = {
+    "train/total_loss": r"$\mathcal{L}$",
+    "train/data_loss": r"$\mathcal{L}_\mathrm{data}$",
+    "train/physics_loss": r"$\mathcal{L}_\mathrm{phys}$",
+    "train/ic_loss": r"$\mathcal{L}_\mathrm{IC}$",
+}
 
 
 def plot_reference(
@@ -88,12 +96,26 @@ def plot_collocation_points(axis: Axes, t_colloc: torch.Tensor) -> Axes:
     return axis
 
 
+# Maybe not needed anymore?
 def plot_loss_history(axis: Axes, loss_history: list[float], label: str | None = None) -> Axes:
     """Plot loss history on a logarithmic scale."""
     axis.semilogy(loss_history, linewidth=1.0, label=label)
     axis.set_xlabel("Iteration")
     axis.set_ylabel(r"$\mathcal{L}$")
     axis.set_xlim(0, len(loss_history))
+    return axis
+
+
+def plot_loss_terms(axis: Axes, history: list[dict[str, float]]) -> Axes:
+    """Plot the total loss and loss terms against the iteration."""
+    iterations = [entry["iteration"] for entry in history]
+    for metric_key, label in LOSS_TERM_LABELS.items():
+        values = [entry[metric_key] for entry in history]
+        axis.semilogy(iterations, values, linewidth=1.0, label=label)
+
+    axis.set_xlabel("Iteration")
+    axis.set_ylabel("Loss")
+    axis.set_xlim(0, iterations[-1])
     return axis
 
 
@@ -131,13 +153,66 @@ def create_solution_figure(
     return figure
 
 
-def create_loss_fig(loss_history: list[float]) -> Figure:
-    """Total training loss per iter."""
+def create_loss_fig(history: list[dict[str, float]]) -> Figure:
+    """Total loss and unweighted loss terms during training."""
     with plt.rc_context(PLOT_STYLE):
         fig, ax = plt.subplots()
-        plot_loss_history(ax, loss_history)
+        plot_loss_terms(ax, history)
+        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=4)
 
     return fig
+
+
+def create_loss_comparison_figure(
+    histories: dict[str, list[dict[str, float]]], metric_key: str
+) -> Figure:
+    """One metric of several runs compared against the iteration."""
+    with plt.rc_context(PLOT_STYLE):
+        figure, axis = plt.subplots()
+
+        for index, (label, history) in enumerate(histories.items()):
+            iterations = [entry["iteration"] for entry in history]
+            values = [entry[metric_key] for entry in history]
+            color = _COMPARISON_COLORS[index % len(_COMPARISON_COLORS)]
+            axis.semilogy(iterations, values, linewidth=1.0, color=color, label=label)
+
+        axis.set_xlabel("Iteration")
+        axis.set_ylabel(LOSS_TERM_LABELS.get(metric_key, metric_key))
+        axis.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
+
+    return figure
+
+
+def create_prediction_comparison_figure(
+    predictions: dict[str, tuple[np.ndarray, np.ndarray]],
+    config: OscillatorConfig,
+    t_data: torch.Tensor | None = None,
+    x_data: torch.Tensor | None = None,
+    y_limits: tuple[float, float] | None = None,
+) -> Figure:
+    """Predictions of several runs against the exact solution."""
+    with plt.rc_context(PLOT_STYLE):
+        figure, axis = plt.subplots()
+
+        plot_reference(
+            axis,
+            config.oscillator_params,
+            t_data,
+            x_data,
+            training_interval=config.training_interval,
+            evaluation_interval=config.inference_interval,
+            evaluation_point_count=config.eval_resolution,
+        )
+        for i, (label, (t, x)) in enumerate(predictions.items()):
+            color = _COMPARISON_COLORS[i % len(_COMPARISON_COLORS)]
+            plot_prediction(axis, t, x, label=label, color=color)
+
+        axis.set_xlim(*config.inference_interval)
+        if y_limits is not None:
+            axis.set_ylim(*y_limits)
+        axis.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
+
+    return figure
 
 
 def save_figure(figure: Figure, save_dir: Path, name: str) -> list[Path]:
