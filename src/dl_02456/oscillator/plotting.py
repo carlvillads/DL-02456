@@ -24,7 +24,8 @@ _PRED_COLOR = "C1"
 _DATA_COLOR = "C2"
 _COLLOC_COLOR = "C3"
 _TRAIN_INTERVAL_COLOR = "C7"
-_COMPARISON_COLORS = ("C1", "C3", "C4", "C5", "C6", "C8", "C9")
+_PREDICTION_COMPARISON_COLORS = ("C1", "C3", "C4", "C5", "C6", "C8", "C9")
+_LOSS_COMPARISON_COLORS = ("C0", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "C9")
 LOSS_TERM_LABELS = {
     "train/total_loss": r"$\mathcal{L}$",
     "train/data_loss": r"$\mathcal{L}_\mathrm{data}$",
@@ -167,14 +168,20 @@ def create_loss_comparison_figure(
     histories: dict[str, list[dict[str, float]]], metric_key: str
 ) -> Figure:
     """One metric of several runs compared against the iteration."""
+    if len(histories) > len(_LOSS_COMPARISON_COLORS):
+        raise ValueError(
+            f"This plot can only handle {len(_LOSS_COMPARISON_COLORS)} runs per figure. Got {len(histories)}."
+        )
+
     with plt.rc_context(PLOT_STYLE):
         figure, axis = plt.subplots()
 
-        for index, (label, history) in enumerate(histories.items()):
+        for i, (label, history) in enumerate(histories.items()):
             iterations = [entry["iteration"] for entry in history]
             values = [entry[metric_key] for entry in history]
-            color = _COMPARISON_COLORS[index % len(_COMPARISON_COLORS)]
-            axis.semilogy(iterations, values, linewidth=1.0, color=color, label=label)
+            axis.semilogy(
+                iterations, values, linewidth=1.0, color=_LOSS_COMPARISON_COLORS[i], label=label
+            )
 
         axis.set_xlabel("Iteration")
         axis.set_ylabel(LOSS_TERM_LABELS.get(metric_key, metric_key))
@@ -191,6 +198,11 @@ def create_prediction_comparison_figure(
     y_limits: tuple[float, float] | None = None,
 ) -> Figure:
     """Predictions of several runs against the exact solution."""
+    if len(predictions) > len(_PREDICTION_COMPARISON_COLORS):
+        raise ValueError(
+            f"This plot can only handle {len(_PREDICTION_COMPARISON_COLORS)} runs per figure. Got {len(predictions)}."
+        )
+
     with plt.rc_context(PLOT_STYLE):
         figure, axis = plt.subplots()
 
@@ -204,8 +216,7 @@ def create_prediction_comparison_figure(
             evaluation_point_count=config.eval_resolution,
         )
         for i, (label, (t, x)) in enumerate(predictions.items()):
-            color = _COMPARISON_COLORS[i % len(_COMPARISON_COLORS)]
-            plot_prediction(axis, t, x, label=label, color=color)
+            plot_prediction(axis, t, x, label=label, color=_PREDICTION_COMPARISON_COLORS[i])
 
         axis.set_xlim(*config.inference_interval)
         if y_limits is not None:
