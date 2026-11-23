@@ -1,5 +1,5 @@
 run: task_2_3_pinn_adam_lic_small
-experiment_name: dampened_oscillator_lambda_tests
+experiment_name: dampened_oscillator_lambda_lr_tests
 model: oscillator_single_hidden_layer
 seed: 666
 precision: float64
