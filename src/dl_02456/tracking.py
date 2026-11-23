@@ -116,5 +116,10 @@ def load_logged_history(run_id: str) -> list[dict[str, float]]:
 
 def load_logged_predictions(run_id: str) -> tuple[np.ndarray, np.ndarray]:
     mlflow.set_tracking_uri(TRACKING_URI)
-    table = mlflow.load_table("evaluation/predictions.json", run_ids=[run_id])
-    return table["t"].to_numpy(), table["x_predicted"].to_numpy()
+    table = mlflow.artifacts.load_dict(f"runs:/{run_id}/evaluation/predictions.json")
+    t_column = table["columns"].index("t")
+    x_column = table["columns"].index("x_predicted")
+
+    t = np.array([row[t_column] for row in table["data"]])
+    x_predicted = np.array([row[x_column] for row in table["data"]])
+    return t, x_predicted
