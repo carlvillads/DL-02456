@@ -104,3 +104,40 @@ def combined_loss(
     grad_L_total = grad_L_data + lambda_phys * grad_L_phys + lambda_ic * grad_L_ic
 
     return L_total, grad_L_total
+
+
+def combined_loss_autograd(
+    model: SingleHiddenLayerNetwork,
+    t_data: torch.Tensor,
+    x_data: torch.Tensor,
+    t_colloc: torch.Tensor,
+    params: OscillatorParams,
+    lambda_phys: float,
+    lambda_ic: float,
+) -> tuple[torch.Tensor, ParameterGradients]:
+    """Equivalent to `combined_loss`, but with automatic gradient calucations."""
+    L_data = torch.mean((model(t_data) - x_data) ** 2)
+    m = params.mass
+    mu = params.friction_coeff
+    k = params.spring_const
+
+    # time derivatives
+    x, dx_dt, d2x_dt2 = model.compute_time_derivatives_autograd(t_colloc)
+    r = m * d2x_dt2 + mu * dx_dt + k * x
+    L_phys = torch.mean(r**2)
+
+    t_0 = torch.full((1, 1), INITIAL_TIME, device=model.W2.device)
+    x_0, dx_dt_0, _ = model.compute_time_derivatives_autograd(t_0)
+    L_ic = torch.sum((x_0 - INITIAL_DISPLACEMENT) ** 2 + (dx_dt_0 - INITIAL_VELOCITY) ** 2)
+
+    L_total = L_data + lambda_phys * L_phys + lambda_ic * L_ic
+
+    # gradients
+    grad_W1, grad_b1, grad_W2, grad_b2 = torch.autograd.grad(
+        L_total, [model.W1, model.b1, model.W2, model.b2]
+    )
+    grad_L_total = ParameterGradients(W1=grad_W1, b1=grad_b1, W2=grad_W2, b2=grad_b2)
+    # detach from current graph <https://docs.pytorch.org/docs/2.15/generated/torch.Tensor.detach.html>
+    L_total_dtch = L_total.detach()
+
+    return L_total_dtch, grad_L_total
