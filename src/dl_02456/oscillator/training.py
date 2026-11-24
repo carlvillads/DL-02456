@@ -7,7 +7,13 @@ from tqdm import tqdm
 
 from dl_02456.models import ParameterGradients, SingleHiddenLayerNetwork, TrajectoryModel
 from dl_02456.oscillator.config import OscillatorConfig
-from dl_02456.oscillator.losses import combined_loss, loss_data, loss_ic, loss_phys
+from dl_02456.oscillator.losses import (
+    combined_loss,
+    combined_loss_autograd,
+    loss_data,
+    loss_ic,
+    loss_phys,
+)
 from dl_02456.utils.config import ExperimentConfig
 
 MetricLogger = Callable[[dict[str, float], int], None]
@@ -71,18 +77,35 @@ def train(
     config: OscillatorConfig,
     log: MetricLogger | None = None,
 ) -> list[dict[str, float]]:
-    """Fit model oscillator model with analytical gradients instead of autograd."""
+    """Fit model oscillator model with analytical or autograd gradients."""
     params = config.oscillator_params
     optimizer = build_optimizer(model, config)
 
     @torch.no_grad()
-    def closure() -> torch.Tensor:
+    def closure_analytical() -> torch.Tensor:
         L, grad_L = combined_loss(
             model, t_data, x_data, t_colloc, params, config.lambda_phys, config.lambda_ic
         )
         set_gradients(model, grad_L)
 
         return L
+
+    def closure_autograd() -> torch.Tensor:
+        L, grad_L = combined_loss_autograd(
+            model, t_data, x_data, t_colloc, params, config.lambda_phys, config.lambda_ic
+        )
+        set_gradients(model, grad_L)
+
+        return L
+
+    if config.grad_method == "autograd":
+        closure = closure_autograd
+    elif config.grad_method == "analytical":
+        closure = closure_analytical
+    else:
+        raise RuntimeError(
+            f"Something is wrong with the specified `grad_method`. Got: {config.grad_method}"
+        )
 
     history = []
     for i in tqdm(range(config.iter_count + 1), desc="Training model"):
