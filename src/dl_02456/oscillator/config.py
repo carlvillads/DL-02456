@@ -7,6 +7,7 @@ from dl_02456.utils.config import ExperimentConfig
 
 # just add more options in the future if we need them.
 AVAILABLE_SAMPLING_METHODS = {"uniform_grid", "uniform_random"}
+AVAILABLE_GRADIENT_METHODS = {"analytical", "autograd"}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -30,6 +31,7 @@ class OscillatorConfig(ExperimentConfig):
     hidden_unit_count: int
     lambda_phys: float
     lambda_ic: float
+    grad_method: str = "analytical"
 
     def __post_init__(self) -> None:  # noqa: D105
         super().__post_init__()
@@ -38,6 +40,13 @@ class OscillatorConfig(ExperimentConfig):
                 f"sampling_method must be one of {sorted(AVAILABLE_SAMPLING_METHODS)}, "
                 f"not '{self.sampling_method}'."
             )
+
+        if self.grad_method not in AVAILABLE_GRADIENT_METHODS:
+            raise ValueError(
+                f"grad_method must be one of {sorted(AVAILABLE_GRADIENT_METHODS)}, "
+                f" got '{self.grad_method}'."
+            )
+
         for interval_name in ("training_interval", "inference_interval"):
             lower_bound, upper_bound = getattr(self, interval_name)
             if lower_bound >= upper_bound:
