@@ -11,7 +11,6 @@ with app.setup:
     from dl_02456.models import build_model
     from dl_02456.oscillator.config import OscillatorConfig
     from dl_02456.oscillator.data import (
-        compute_exact_displacement,
         generate_collocation_times,
         generate_training_data,
     )
@@ -20,6 +19,7 @@ with app.setup:
         combined_loss_autograd,
     )
     from dl_02456.oscillator.plotting import (
+        add_legend,
         create_prediction_comparison_figure,
         save_figure,
     )
@@ -167,13 +167,13 @@ def _(fig_dir, histories):
                 abs(_a["train/total_loss"] - _b["train/total_loss"]) / _b["train/total_loss"]
                 for _a, _b in zip(_history_analytical, _history_autograd)
             ]
-            _axis.semilogy(_iterations, _relative_differences, linewidth=1.0, label=_optimizer)
+            _axis.semilogy(_iterations, _relative_differences, label=_optimizer)
 
         _axis.set_xlabel("Iteration")
         _axis.set_ylabel(
             r"$|\mathcal{L}_\mathrm{analytical} - \mathcal{L}_\mathrm{autograd}| \,/\, \mathcal{L}_\mathrm{autograd}$"
         )
-        _axis.legend()
+        add_legend(_axis)
 
     save_figure(loss_difference_figure, fig_dir, "relative_loss_difference")
     loss_difference_figure

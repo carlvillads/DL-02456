@@ -4,10 +4,12 @@ __generated_with = "0.25.2"
 app = marimo.App(width="medium")
 
 with app.setup:
-    import marimo as mo
     import statistics
+
+    import marimo as mo
     import mlflow
     import torch
+
     from dl_02456.models import build_model
     from dl_02456.oscillator.config import OscillatorConfig
     from dl_02456.oscillator.data import generate_collocation_times, generate_training_data
@@ -49,8 +51,18 @@ def _(config):
     for _seed in range(20):
         torch.manual_seed(_seed)
         _model = build_model(config)
-        _t_data, _x_data = generate_training_data(config.point_count, config.training_interval, config.oscillator_params, config.sampling_method, _seed)
-        _t_colloc = generate_collocation_times(config.collocation_point_count, config.inference_interval, torch.Generator().manual_seed(_seed))
+        _t_data, _x_data = generate_training_data(
+            config.point_count,
+            config.training_interval,
+            config.oscillator_params,
+            config.sampling_method,
+            _seed,
+        )
+        _t_colloc = generate_collocation_times(
+            config.collocation_point_count,
+            config.inference_interval,
+            torch.Generator().manual_seed(_seed),
+        )
 
         with torch.no_grad():
             _, _gradient_data = loss_data(_model, _t_data, _x_data)
@@ -61,12 +73,17 @@ def _(config):
         b_l_phys.append(_norm_data / compute_gradient_norm(_gradient_physics))
         b_l_ic.append(_norm_data / compute_gradient_norm(_gradient_ic))
 
-
-    mo.vstack([
-        mo.md(f"Gradient balance gives over 20 random inits:"),
-        mo.md(f"$\\lambda_\\mathrm{{phys}}$ = {statistics.median(b_l_phys):.1e} (median, range {min(b_l_phys):.1e} to {max(b_l_phys):.1e})"),
-        mo.md(f"$\\lambda_\\mathrm{{IC}}$ = {statistics.median(b_l_ic):.1e} (range {min(b_l_ic):.1e} to {max(b_l_ic):.1e})")
-    ])
+    mo.vstack(
+        [
+            mo.md("Gradient balance gives over 20 random inits:"),
+            mo.md(
+                f"$\\lambda_\\mathrm{{phys}}$ = {statistics.median(b_l_phys):.1e} (median, range {min(b_l_phys):.1e} to {max(b_l_phys):.1e})"
+            ),
+            mo.md(
+                f"$\\lambda_\\mathrm{{IC}}$ = {statistics.median(b_l_ic):.1e} (range {min(b_l_ic):.1e} to {max(b_l_ic):.1e})"
+            ),
+        ]
+    )
     return
 
 
@@ -118,7 +135,9 @@ def _(config, fig_dir, preds):
     for _label in _selected_labels:
         _selected_predictions[_label] = preds[_label]
 
-    _figure = create_prediction_comparison_figure(_selected_predictions, config, y_limits=(-1.0, 1.1))
+    _figure = create_prediction_comparison_figure(
+        _selected_predictions, config, y_limits=(-1.0, 1.1)
+    )
     save_figure(_figure, fig_dir, "weak_and_strong_regularisation")
     _figure
     return
@@ -126,8 +145,18 @@ def _(config, fig_dir, preds):
 
 @app.cell
 def _(fig_dir, histories):
-    _physics_figure = create_loss_comparison_figure(histories, "train/physics_loss")
-    _ic_figure = create_loss_comparison_figure(histories, "train/ic_loss")
+    _short_histories = {
+        "$" + _label.removeprefix(r"$\lambda_\mathrm{phys} = "): _history
+        for _label, _history in histories.items()
+    }
+    _legend_title = r"$\lambda_\mathrm{phys}$"
+
+    _physics_figure = create_loss_comparison_figure(
+        _short_histories, "train/physics_loss", legend_title=_legend_title
+    )
+    _ic_figure = create_loss_comparison_figure(
+        _short_histories, "train/ic_loss", legend_title=_legend_title
+    )
     save_figure(_physics_figure, fig_dir, "physics_loss_comparison")
     save_figure(_ic_figure, fig_dir, "ic_loss_comparison")
 
@@ -145,7 +174,9 @@ def _(config, fig_dir, preds):
     for _label in _selected_labels:
         _selected_predictions[_label] = preds[_label]
 
-    _figure = create_prediction_comparison_figure(_selected_predictions, config, y_limits=(-1.0, 1.1))
+    _figure = create_prediction_comparison_figure(
+        _selected_predictions, config, y_limits=(-1.0, 1.1)
+    )
     save_figure(_figure, fig_dir, "strong_regularisation_with_larger_lambda_ic")
     _figure
     return
