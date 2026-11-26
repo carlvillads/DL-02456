@@ -34,6 +34,14 @@ with app.setup:
     torch.set_default_dtype(torch.float64)
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    for the string formatting:
+    [https://docs.python.org/3/library/string.html#formatspec](https://docs.python.org/3/library/string.html#formatspec)
+    """)
+
+
 @app.cell
 def _():
     config = OscillatorConfig.load("task_2_6_analytical_lbfgs")
@@ -181,6 +189,13 @@ def _(config, fig_dir, predictions, t_data, x_data):
     )
     save_figure(lbfgs_prediction_figure, fig_dir, "lbfgs_prediction")
     lbfgs_prediction_figure
+
+
+@app.cell
+def _():
+    import marimo as mo
+
+    return (mo,)
 
 
 if __name__ == "__main__":
