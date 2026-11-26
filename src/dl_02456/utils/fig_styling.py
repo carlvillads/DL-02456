@@ -10,6 +10,7 @@ TEXTWIDTH = 7.0  # inches
 PLOT_STYLE = {
     "figure.figsize": (COLUMNWIDTH, 2.2),  # inches
     "figure.dpi": 250,  # on screen
+    "figure.constrained_layout.use": True,  # makes room for a legend below the axes
     "savefig.dpi": 600,  # PNG files
     "savefig.bbox": "tight",
     "pdf.fonttype": 42,  # embed TrueType fonts
