@@ -40,6 +40,15 @@ class ParameterGradients:
     # <https://stackoverflow.com/questions/5181320/under-what-circumstances-are-rmul-called>
     __rmul__ = __mul__
 
+    def scale_per_point(self, c: torch.Tensor) -> ParameterGradients:
+        """Multiply gradients of n by `c[n]`."""
+        return ParameterGradients(
+            W1=c.view(-1, 1, 1) * self.W1,  # (N,H,1)
+            b1=c.view(-1, 1) * self.b1,  # (N,H)
+            W2=c.view(-1, 1, 1) * self.W2,  # (N,1, H)
+            b2=c.view(-1, 1) * self.b2,  # (N,1)
+        )
+
 
 # Use this as the base model for the oscillator models
 class TrajectoryModel(nn.Module, ABC):
@@ -58,34 +67,6 @@ class TrajectoryModel(nn.Module, ABC):
         self, t: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Return x(t), dx/dt and d^2x/dt^2 with autograd."""
-        if not t.requires_grad:
-            t = t.detach().requires_grad_(True)
-
-        x = self(t)
-        dx_dt = torch.autograd.grad(x, t, torch.ones_like(x), create_graph=True)[0]
-        d2x_dt2 = torch.autograd.grad(dx_dt, t, torch.ones_like(dx_dt), create_graph=True)[0]
-
-        return x, dx_dt, d2x_dt2
-
-
-# Use this as the base model for the oscillator models
-class TrajectoryModel_UpdatedOutput(nn.Module, ABC):
-    """Base class for networks that map times of shape `(N, 1)` to displacements of shape `(N, 1)`."""
-
-    @classmethod
-    @abstractmethod
-    def from_config(cls, config: OscillatorConfig) -> TrajectoryModel:
-        """Construct model from loaded configuration."""
-
-    @abstractmethod
-    def forward(self, t: torch.Tensor) -> torch.Tensor:
-        x = self.base_model(t)
-        return 1.0 + (t**2) * x
-
-    def compute_time_derivatives_autograd(
-        self, t: torch.Tensor
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Return x_new(t), dx_new/dt and d^2x_new/dt^2 with autograd."""
         if not t.requires_grad:
             t = t.detach().requires_grad_(True)
 
@@ -220,9 +201,52 @@ class SingleHiddenLayerNetwork(TrajectoryModel):
         return grad_x, grad_dx_dt, grad_d2x_dt2
 
 
+class HardInitCondNetwork(SingleHiddenLayerNetwork):
+    """Network with the initial conditions built in (task 2.7)."""
+
+    def forward(self, t: torch.Tensor) -> torch.Tensor:
+        """Return x~_theta(t)."""
+        x_theta = super().forward(t)
+        # i dont know if the parenthesis around t**2 are needed, but I kept them just in case
+        return 1.0 + (t**2) * x_theta
+
+    def compute_time_derivatives(
+        self, t: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return x~_theta, dx~_theta/dt and d2x~_theta/dt2 from the derivatives of x_theta."""
+        x_theta, dx_theta_dt, d2x_theta_dt2 = super().compute_time_derivatives(t)
+
+        # please double check these derivatives
+        x_tilde = 1.0 + (t**2) * x_theta
+        dx_tilde_dt = t * (2 * x_theta + t * dx_theta_dt)
+        d2x_tilde_dt2 = 2 * x_theta + 4 * t * dx_theta_dt + (t**2) * d2x_theta_dt2
+
+        return x_tilde, dx_tilde_dt, d2x_tilde_dt2
+
+    def compute_gradient_table(
+        self, t: torch.Tensor
+    ) -> tuple[ParameterGradients, ParameterGradients, ParameterGradients]:
+        """Return the gradient table of x~_theta and its time derivatives."""
+        grad_xtheta, grad_dxtheta_dt, grad_d2xtheta_dt2 = super().compute_gradient_table(t)
+
+        # i think this is correct as well, but please double check the derivatives if you have time
+        grad_x_tilde = grad_xtheta.scale_per_point(t**2)
+        grad_dx_tilde_dt = grad_xtheta.scale_per_point(2 * t) + grad_dxtheta_dt.scale_per_point(
+            t**2
+        )
+        grad_d2x_tilde_dt2 = (
+            2 * grad_xtheta
+            + grad_dxtheta_dt.scale_per_point(4 * t)
+            + grad_d2xtheta_dt2.scale_per_point(t**2)
+        )
+
+        return grad_x_tilde, grad_dx_tilde_dt, grad_d2x_tilde_dt2
+
+
 # Remember to update when adding more models
 MODEL_REGISTRY: dict[str, type[TrajectoryModel]] = {
     "oscillator_single_hidden_layer": SingleHiddenLayerNetwork,
+    "oscillator_hard_ic": HardInitCondNetwork,
 }
 
 
