@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.26.0"
 app = marimo.App(width="medium")
 
 with app.setup:
@@ -84,7 +84,6 @@ def _(config):
             ),
         ]
     )
-    return
 
 
 @app.cell
@@ -119,7 +118,6 @@ def _(histories, run_metrics):
         )
 
     mo.ui.table(result_rows, selection=None)
-    return
 
 
 @app.cell
@@ -140,7 +138,6 @@ def _(config, fig_dir, preds):
     )
     save_figure(_figure, fig_dir, "weak_and_strong_regularisation")
     _figure
-    return
 
 
 @app.cell
@@ -161,7 +158,6 @@ def _(fig_dir, histories):
     save_figure(_ic_figure, fig_dir, "ic_loss_comparison")
 
     mo.vstack([_physics_figure, _ic_figure])
-    return
 
 
 @app.cell
@@ -179,7 +175,6 @@ def _(config, fig_dir, preds):
     )
     save_figure(_figure, fig_dir, "strong_regularisation_with_larger_lambda_ic")
     _figure
-    return
 
 
 if __name__ == "__main__":
