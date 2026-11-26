@@ -56,15 +56,22 @@ def plot_reference(
         t,
         compute_exact_displacement(t, params),
         color=_EXACT_COLOR,
-        linewidth=1.5,
         zorder=1,
         label="Exact solution",
     )
     if t_data is not None:
-        axis.scatter(t_data, x_data, s=18, color=_DATA_COLOR, zorder=3, label="Training data")
+        axis.plot(
+            t_data,
+            x_data,
+            linestyle="none",
+            marker="o",
+            color=_DATA_COLOR,
+            zorder=4,
+            label="Training data",
+        )
 
-    axis.set_xlabel("t")
-    axis.set_ylabel("x(t)")
+    axis.set_xlabel(r"$t$")
+    axis.set_ylabel(r"$x(t)$")
     return axis
 
 
