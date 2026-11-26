@@ -1,7 +1,7 @@
-run: task_2_6_lbfgs_autograd
-experiment_name: dampened_oscillator_gradient_methods
-description: "Task 2.7: No Initial Cost"
-model: oscillator_single_hidden_layer
+run: task_2_7_hard_ic
+experiment_name: dampened_oscillator_hard_ic
+description: "Task 2.7: hard initial conditions"
+model: oscillator_hard_ic
 seed: 666
 precision: float64
 device: cpu
@@ -23,10 +23,9 @@ eval_resolution: 500
 hidden_unit_count: 32
 
 # optimizer settings
-optimizer: adam
+optimizer: lbfgs
 lr: 1.0e-2
-iter_count: 20000
-log_interval: 100
-lambda_phys: 1.0e-4 # best performance
-lambda_ic: 0.0 # set to 0 to remove L_ic from the Loss calculation
-grad_method: autograd
+iter_count: 2000
+log_interval: 5
+lambda_phys: 1.0e-3
+lambda_ic: 0.0 # the initial conditions are built into the network
