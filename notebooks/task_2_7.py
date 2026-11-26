@@ -5,9 +5,12 @@ app = marimo.App(width="medium")
 
 with app.setup:
     import marimo as mo
+    from collections.abc import Sequence
+
     import matplotlib.pyplot as plt
     import mlflow
     import torch
+    from matplotlib.figure import Figure
 
     from dl_02456.oscillator.config import OscillatorConfig
     from dl_02456.oscillator.data import compute_exact_displacement, generate_training_data
@@ -16,6 +19,8 @@ with app.setup:
         create_loss_comparison_figure,
         create_prediction_comparison_figure,
         save_figure,
+        LOSS_TERM_LABELS,
+        _LOSS_COMPARISON_COLORS as LOSS_COMPARISON_COLORS,
     )
     from dl_02456.tracking import (
         ROOT_DIR,
@@ -111,6 +116,53 @@ def _(config, fig_dir, preds, runs):
 
     save_figure(error_figure, fig_dir, "prediction_error")
     error_figure
+
+
+@app.function
+def create_loss_comparison_figure_multi(
+    histories: dict[str, list[dict[str, float]]],
+    metric_keys: Sequence[str] = ("train/data_loss", "train/physics_loss"),
+    legend_title: str | None = None,
+):
+    line_styles = ("-", "--", ":", "-.")
+    if len(histories) > len(LOSS_COMPARISON_COLORS):
+        raise ValueError
+    if len(metric_keys) > len(line_styles):
+        raise ValueError
+
+    with plt.rc_context(PLOT_STYLE):
+        figure, axis = plt.subplots()
+
+        for i, history in enumerate(histories.values()):
+            iterations = [entry["iteration"] for entry in history]
+            for j, metric_key in enumerate(metric_keys):
+                values = [entry[metric_key] for entry in history]
+                axis.semilogy(
+                    iterations, values, color=LOSS_COMPARISON_COLORS[i], linestyle=line_styles[j]
+                )
+
+        for i, label in enumerate(histories):
+            axis.plot([], [], color=LOSS_COMPARISON_COLORS[i], linestyle="-", label=label)
+        for j, metric_key in enumerate(metric_keys):
+            axis.plot(
+                [], [], color="0.3", linestyle=line_styles[j],
+                label=LOSS_TERM_LABELS.get(metric_key, metric_key),
+            )
+
+        axis.grid(axis="y", which="major")
+        axis.set_xlabel("Iteration")
+        axis.set_ylabel("Loss")
+        axis.set_xlim(0, max(history[-1]["iteration"] for history in histories.values()))
+        add_legend(axis, title=legend_title)
+
+    return figure
+
+
+@app.cell
+def _(fig_dir, histories):
+    combined_loss_figure = create_loss_comparison_figure_multi(histories)
+    save_figure(combined_loss_figure, fig_dir, "combined_loss_comparison")
+    combined_loss_figure
 
 
 @app.cell
