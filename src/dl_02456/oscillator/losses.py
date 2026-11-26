@@ -93,20 +93,15 @@ def combined_loss(
     t_colloc: torch.Tensor,
     params: OscillatorParams,
     lambda_phys: float,
-    lambda_ic: float = 0.0,
+    lambda_ic: float,
 ) -> tuple[torch.Tensor, ParameterGradients]:
-    """L = L_data + lambda_phys * L_phys + lambda_IC * L_IC, eq. 7, and gradient (with or without L_ic)"""
+    """L = L_data + lambda_phys * L_phys + lambda_IC * L_IC, eq. 7, and gradient."""
     L_data, grad_L_data = loss_data(model, t_data, x_data)
     L_phys, grad_L_phys = loss_phys(model, t_colloc, params)
+    L_ic, grad_L_ic = loss_ic(model)
 
-    L_total = L_data + lambda_phys * L_phys
-    grad_L_total = grad_L_data + lambda_phys * grad_L_phys
-
-    if lambda_ic != 0.0:
-        L_ic, grad_L_ic = loss_ic(model)
-
-        L_total += lambda_ic * L_ic
-        grad_L_total += lambda_ic * grad_L_ic
+    L_total = L_data + lambda_phys * L_phys + lambda_ic * L_ic
+    grad_L_total = grad_L_data + lambda_phys * grad_L_phys + lambda_ic * grad_L_ic
 
     return L_total, grad_L_total
 
@@ -118,7 +113,7 @@ def combined_loss_autograd(
     t_colloc: torch.Tensor,
     params: OscillatorParams,
     lambda_phys: float,
-    lambda_ic: float = 0.0,
+    lambda_ic: float,
 ) -> tuple[torch.Tensor, ParameterGradients]:
     """Equivalent to `combined_loss`, but with automatic gradient calucations."""
     L_data = torch.mean((model(t_data) - x_data) ** 2)
@@ -131,13 +126,11 @@ def combined_loss_autograd(
     r = m * d2x_dt2 + mu * dx_dt + k * x
     L_phys = torch.mean(r**2)
 
-    L_total = L_data + lambda_phys * L_phys
+    t_0 = torch.full((1, 1), INITIAL_TIME, device=model.W2.device)
+    x_0, dx_dt_0, _ = model.compute_time_derivatives_autograd(t_0)
+    L_ic = torch.sum((x_0 - INITIAL_DISPLACEMENT) ** 2 + (dx_dt_0 - INITIAL_VELOCITY) ** 2)
 
-    if lambda_ic != 0.0:
-        t_0 = torch.full((1, 1), INITIAL_TIME, device=model.W2.device)
-        x_0, dx_dt_0, _ = model.compute_time_derivatives_autograd(t_0)
-        L_ic = torch.sum((x_0 - INITIAL_DISPLACEMENT) ** 2 + (dx_dt_0 - INITIAL_VELOCITY) ** 2)
-        L_total += lambda_ic * L_ic
+    L_total = L_data + lambda_phys * L_phys + lambda_ic * L_ic
 
     # gradients
     grad_W1, grad_b1, grad_W2, grad_b2 = torch.autograd.grad(
