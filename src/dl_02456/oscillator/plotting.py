@@ -56,15 +56,22 @@ def plot_reference(
         t,
         compute_exact_displacement(t, params),
         color=_EXACT_COLOR,
-        linewidth=1.5,
         zorder=1,
         label="Exact solution",
     )
     if t_data is not None:
-        axis.scatter(t_data, x_data, s=18, color=_DATA_COLOR, zorder=3, label="Training data")
+        axis.plot(
+            t_data,
+            x_data,
+            linestyle="none",
+            marker="o",
+            color=_DATA_COLOR,
+            zorder=4,
+            label="Training data",
+        )
 
-    axis.set_xlabel("t")
-    axis.set_ylabel("x(t)")
+    axis.set_xlabel(r"$t$")
+    axis.set_ylabel(r"$x(t)$")
     return axis
 
 
@@ -88,7 +95,8 @@ def plot_collocation_points(axis: Axes, t_colloc: torch.Tensor) -> Axes:
         torch.zeros_like(t_colloc),
         linestyle="none",
         marker="|",
-        markersize=6,
+        markersize=4,
+        markeredgewidth=0.6,
         color=_COLLOC_COLOR,
         transform=axis.get_xaxis_transform(),
         clip_on=False,
@@ -107,13 +115,26 @@ def plot_loss_history(axis: Axes, loss_history: list[float], label: str | None =
     return axis
 
 
+def add_legend(axis: Axes, title: str | None = None, n_cols: int = 4) -> None:
+    """Add legend inside the axes if it is short enough, else below the axes."""
+    handles, labels = axis.get_legend_handles_labels()
+    # move legends out and below a figure if the number of entries are above this value
+    if len(labels) <= 5:
+        # "best" doc: <https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.legend.html>
+        axis.legend(loc="best", title=title)
+    else:
+        axis.figure.legend(handles, labels, loc="outside lower center", ncols=n_cols, title=title)
+
+
 def plot_loss_terms(axis: Axes, history: list[dict[str, float]]) -> Axes:
     """Plot the total loss and loss terms against the iteration."""
     iterations = [entry["iteration"] for entry in history]
     for metric_key, label in LOSS_TERM_LABELS.items():
         values = [entry[metric_key] for entry in history]
-        axis.semilogy(iterations, values, linewidth=1.0, label=label)
+        axis.semilogy(iterations, values, label=label)
 
+    # <https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.grid.html>
+    axis.grid(axis="y", which="major")
     axis.set_xlabel("Iteration")
     axis.set_ylabel("Loss")
     axis.set_xlim(0, iterations[-1])
@@ -148,8 +169,7 @@ def create_solution_figure(
         if t_colloc is not None:
             plot_collocation_points(axis, t_colloc)
 
-        axis.set_xlim(*config.inference_interval)
-        axis.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=3)
+        add_legend(axis)
 
     return figure
 
@@ -159,13 +179,15 @@ def create_loss_fig(history: list[dict[str, float]]) -> Figure:
     with plt.rc_context(PLOT_STYLE):
         fig, ax = plt.subplots()
         plot_loss_terms(ax, history)
-        ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncols=4)
+        add_legend(ax)
 
     return fig
 
 
 def create_loss_comparison_figure(
-    histories: dict[str, list[dict[str, float]]], metric_key: str
+    histories: dict[str, list[dict[str, float]]],
+    metric_key: str,
+    legend_title: str | None = None,
 ) -> Figure:
     """One metric of several runs compared against the iteration."""
     if len(histories) > len(_LOSS_COMPARISON_COLORS):
@@ -179,13 +201,13 @@ def create_loss_comparison_figure(
         for i, (label, history) in enumerate(histories.items()):
             iterations = [entry["iteration"] for entry in history]
             values = [entry[metric_key] for entry in history]
-            axis.semilogy(
-                iterations, values, linewidth=1.0, color=_LOSS_COMPARISON_COLORS[i], label=label
-            )
+            axis.semilogy(iterations, values, color=_LOSS_COMPARISON_COLORS[i], label=label)
 
+        axis.grid(axis="y", which="major")
         axis.set_xlabel("Iteration")
         axis.set_ylabel(LOSS_TERM_LABELS.get(metric_key, metric_key))
-        axis.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
+        axis.set_xlim(0, max(history[-1]["iteration"] for history in histories.values()))
+        add_legend(axis, title=legend_title)
 
     return figure
 
@@ -218,10 +240,9 @@ def create_prediction_comparison_figure(
         for i, (label, (t, x)) in enumerate(predictions.items()):
             plot_prediction(axis, t, x, label=label, color=_PREDICTION_COMPARISON_COLORS[i])
 
-        axis.set_xlim(*config.inference_interval)
         if y_limits is not None:
             axis.set_ylim(*y_limits)
-        axis.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
+        add_legend(axis, n_cols=3)
 
     return figure
 
