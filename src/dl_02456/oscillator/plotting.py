@@ -30,7 +30,7 @@ LOSS_TERM_LABELS = {
     "train/total_loss": r"$\mathcal{L}$",
     "train/data_loss": r"$\mathcal{L}_\mathrm{data}$",
     "train/physics_loss": r"$\mathcal{L}_\mathrm{phys}$",
-    "train/ic_loss": r"$\mathcal{L}_\mathrm{IC}$",
+    # "train/ic_loss": r"$\mathcal{L}_\mathrm{IC}$",
 }
 
 

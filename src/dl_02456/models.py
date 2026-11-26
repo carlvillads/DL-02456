@@ -68,6 +68,34 @@ class TrajectoryModel(nn.Module, ABC):
         return x, dx_dt, d2x_dt2
 
 
+# Use this as the base model for the oscillator models
+class TrajectoryModel_UpdatedOutput(nn.Module, ABC):
+    """Base class for networks that map times of shape `(N, 1)` to displacements of shape `(N, 1)`."""
+
+    @classmethod
+    @abstractmethod
+    def from_config(cls, config: OscillatorConfig) -> TrajectoryModel:
+        """Construct model from loaded configuration."""
+
+    @abstractmethod
+    def forward(self, t: torch.Tensor) -> torch.Tensor:
+        x = self.base_model(t)
+        return 1.0 + (t**2) * x
+
+    def compute_time_derivatives_autograd(
+        self, t: torch.Tensor
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return x_new(t), dx_new/dt and d^2x_new/dt^2 with autograd."""
+        if not t.requires_grad:
+            t = t.detach().requires_grad_(True)
+
+        x = self(t)
+        dx_dt = torch.autograd.grad(x, t, torch.ones_like(x), create_graph=True)[0]
+        d2x_dt2 = torch.autograd.grad(dx_dt, t, torch.ones_like(dx_dt), create_graph=True)[0]
+
+        return x, dx_dt, d2x_dt2
+
+
 class SingleHiddenLayerNetwork(TrajectoryModel):
     """Network x(t) = W2 tanh(W1 t + b1) + b2."""
 

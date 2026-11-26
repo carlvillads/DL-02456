@@ -30,7 +30,7 @@ class OscillatorConfig(ExperimentConfig):
     # model settings
     hidden_unit_count: int
     lambda_phys: float
-    lambda_ic: float
+    lambda_ic: float = 0.0
     grad_method: str = "analytical"
 
     def __post_init__(self) -> None:  # noqa: D105
