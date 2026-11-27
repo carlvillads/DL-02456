@@ -44,9 +44,9 @@ def _():
 def _():
     runs = {
         "soft": ("dampened_oscillator_regularisation", "task_2_5_lphys_1e-3"),  # from task 2.5
-        "hard": ("dampened_oscillator_hard_ic", "task_2_7_hard_ic"),  # ths task
+        "hard": ("dampened_oscillator_hard_ic", "task_2_7_hard_ic_autograd"),  # ths task
     }
-    config = OscillatorConfig.load("task_2_7_hard_ic")
+    config = OscillatorConfig.load("task_2_7_hard_ic_autograd")
     fig_dir = ROOT_DIR.joinpath("figures", "task_2_7")
     t_data, x_data = generate_training_data(
         config.point_count,
