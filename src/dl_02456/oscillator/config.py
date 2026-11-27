@@ -12,7 +12,7 @@ AVAILABLE_GRADIENT_METHODS = {"analytical", "autograd"}
 
 @dataclass(frozen=True, kw_only=True)
 class KineticConfig(ExperimentConfig):
-    """Dampened oscillator."""
+    """Kinetic Configurations."""
 
     # kinetic settings
     C_P: float  # plasma compartment
