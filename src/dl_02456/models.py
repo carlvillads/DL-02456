@@ -243,7 +243,7 @@ class HardInitCondNetwork(SingleHiddenLayerNetwork):
         return grad_x_tilde, grad_dx_tilde_dt, grad_d2x_tilde_dt2
 
 
-class DynamicKineticsModel(ABC, nn.Model):
+class DynamicKineticsModel(ABC, nn.Module):
     """Base dynamics model."""
 
     @classmethod
