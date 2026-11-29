@@ -243,6 +243,19 @@ class HardInitCondNetwork(SingleHiddenLayerNetwork):
         return grad_x_tilde, grad_dx_tilde_dt, grad_d2x_tilde_dt2
 
 
+class DynamicKineticsModel(ABC, nn.Module):
+    """Base dynamics model."""
+
+    @classmethod
+    @abstractmethod
+    def from_config(cls, config) -> DynamicKineticsModel:
+        """Make model from config."""
+
+    @abstractmethod
+    def forward(self, x):  # TODO: get the right input shape and notation
+        """Return ?(?)."""
+
+
 # Remember to update when adding more models
 MODEL_REGISTRY: dict[str, type[TrajectoryModel]] = {
     "oscillator_single_hidden_layer": SingleHiddenLayerNetwork,
