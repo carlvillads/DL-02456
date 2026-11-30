@@ -60,9 +60,8 @@ class KineticConfig(ExperimentConfig):
             if lower_bound >= upper_bound:
                 raise ValueError(f"{interval_name} must satisfy lower bound < upper bound.")
 
+    # TODO
     @property
-    def oscillator_params(self) -> ...:
-        """Return oscillator parameters."""
-        return ...(
-            mass=self.mass, friction_coeff=self.friction_coeff, spring_const=self.spring_const
-        )
+    def params(self) -> ...:
+        """Return parameters."""
+        return NotImplementedError
