@@ -34,6 +34,7 @@ class Examination:
     region_names: tuple[str, ...]
     region_activity: np.ndarray  # [kBq/ml]
     plasma: ArterialBlood
+    # free: unbound in tissue
     whole_blood: ArterialBlood
 
     @property
@@ -87,6 +88,7 @@ class KineticTensors:
     whole_blood_at_frame: torch.Tensor
     collocation_time: torch.Tensor
     plasma_at_collocation: torch.Tensor
+    # free_at_collocation: torch.Tensor
 
 
 def build_training_tensors(
@@ -124,4 +126,7 @@ def build_training_tensors(
         plasma_at_collocation=torch.as_tensor(
             exam.plasma.eval(collocation_min) / conc_scale, dtype=_dtype
         ).reshape(-1, 1),
+        # free_at_collocation=torch.as_tensor(
+        #    exam.free.eval(collocation_min) / conc_scale, dtype=_dtype
+        # ).reshape(-1, 1)
     )
