@@ -243,6 +243,63 @@ class HardInitCondNetwork(SingleHiddenLayerNetwork):
         return grad_x_tilde, grad_dx_tilde_dt, grad_d2x_tilde_dt2
 
 
+class CompartmentConcentrationNetwork(nn.Module):
+    """`tau` -> (c_F, c_B)."""
+
+    def __init__(self, hidden_unit_count: int = 64, hidden_layer_count: int = 3):
+        super().__init__()
+        input_size = 1
+        layers = []
+
+        for _ in range(hidden_layer_count):
+            layers += [nn.Linear(input_size, hidden_unit_count), nn.Tanh()]
+            input_size = hidden_unit_count
+        layers.append(nn.Linear(input_size, 2))
+        self.layers = layers
+
+    def forward(self, scaled_time: torch.Tensor) -> torch.Tensor:
+        return scaled_time * self.layers(scaled_time)  # Hard IC
+
+
+class Irreversible2TissueParameters(nn.Module):
+    """K1 [ml/cm3/min], k2, k3 [1/min]."""
+
+    def __init__(
+        self,
+        initial_rate_constants: tuple[float, float, float] = (0.05, 0.05, 0.05),
+        blood_vol_frac: float = 0.05,
+        learn_blood_vol: bool = False,
+    ):
+        super().__init__()
+        self.log_rate_constants = nn.Parameter(torch.log(torch.tensor(initial_rate_constants)))
+        self.learn_blood_vol = learn_blood_vol
+
+        if self.learn_blood_vol:
+            self.logit_blood_vol = nn.Parameter(torch.logit(torch.tensor(blood_vol_frac)))
+        else:
+            self.register_buffer("fixed_blood_vol", torch.tensor(blood_vol_frac))
+
+    def rate_constants(self):
+        K1, k2, k3 = torch.exp(self.log_rate_constants)
+        return K1, k2, k3
+
+    def blood_vol_frac(self):
+        return torch.sigmoid(self.logit_blood_vol) if self.learn_blood_vol else self.fixed_blood_vol
+
+    def net_influx_rate(self):
+        K1, k2, k3 = self.rate_constants()
+        return K1 * k3 / (k2 + k3)
+
+
+class KineticsPINN(nn.Module):
+    def __init__(
+        self, network: CompartmentConcentrationNetwork, kinetics: Irreversible2TissueParameters
+    ):
+        super().__init__()
+        self.network = network
+        self.kinetics = kinetics
+
+
 # Remember to update when adding more models
 MODEL_REGISTRY: dict[str, type[TrajectoryModel]] = {
     "oscillator_single_hidden_layer": SingleHiddenLayerNetwork,
