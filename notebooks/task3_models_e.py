@@ -10,5 +10,3 @@ Ki = (0.0328, 0.0372, 0.0239, 0.0136, 0.0343)
 
 vb = 0.05 #blood volume 
 
-cb = wholeblood.sampl 
-cp = plasma
