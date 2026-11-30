@@ -1,0 +1,127 @@
+"""Data loading for FDG data for two-dissue compartment model."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import scipy.interpolate as interpolate
+import torch
+
+
+@dataclass(frozen=True)
+class ArterialBlood:
+    """Arterial samples, time in [min] and activity conc. in [kBq/ml]."""
+
+    time: np.ndarray
+    activity: np.ndarray
+
+    def eval(self, time: np.ndarray) -> np.ndarray:
+        """PCHIP iterpolation."""
+        # should be the same as in the MATLAB:
+        # <https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.PchipInterpolator.html>
+        values = interpolate.PchipInterpolator(self.time, self.activity, extrapolate=True)(time)
+        return np.where(time < self.time[0], 0.0, values)
+
+
+@dataclass(frozen=True)
+class Examination:
+    """One examination. Times in [min]."""
+
+    subject_id: str
+    frame_start: np.ndarray
+    frame_end: np.ndarray
+    region_names: tuple[str, ...]
+    region_activity: np.ndarray  # [kBq/ml]
+    plasma: ArterialBlood
+    whole_blood: ArterialBlood
+
+    @property
+    def frame_mid(self) -> np.ndarray:
+        return 0.5 * (self.frame_start + self.frame_end)
+
+    def region_activity_curve(self, region_name: str) -> np.ndarray:
+        return self.region_activity[:, self.region_names.index(region_name)]
+
+    def valid_frame_mask(self, region_name: str) -> np.ndarray:
+        activity = self.region_activity_curve(region_name)
+        first_signal_idx = np.flatnonzero(activity > 0.0)[0]
+        mask = activity != 0.0
+        mask[:first_signal_idx] = True
+
+        return mask
+
+
+def read_blood_curve(path: Path) -> ArterialBlood:
+    table = pd.read_csv(path, sep="\t").dropna()  # avoid the NaN rows some of the files have
+    return ArterialBlood(
+        time=table.iloc[:, 0].to_numpy(float) / 60.0,  # seconds to minutes
+        activity=table.iloc[:, 1].to_numpy(float),  # is already in [kBq/ml]?
+    )
+
+
+def load_subject(dataset_dir: Path, subject_id: str) -> Examination:
+    subj_dir = dataset_dir.joinpath(subject_id)
+    table = pd.read_csv(subj_dir.joinpath(f"{subject_id}-nonPVE.tac"), sep="\t")
+    return Examination(
+        subject_id=subject_id,
+        frame_start=table.iloc[:, 0].to_numpy(float) / 60.0,  # s->min
+        frame_end=table.iloc[:, 1].to_numpy(float) / 60.0,  # s->min
+        region_names=tuple(table.columns[2:]),
+        region_activity=table.iloc[:, 2:].to_numpy(float) / 1000.0,  # Bq->kBq
+        plasma=read_blood_curve(subj_dir.joinpath(f"{subject_id}_Plasma.smpl")),
+        whole_blood=read_blood_curve(subj_dir.joinpath(f"{subject_id}_WholeBlood.smpl")),
+    )
+
+
+def list_subject_ids(dataset_dir: Path) -> list[str]:
+    return sorted(p.name for p in dataset_dir.iterdir() if p.is_dir())
+
+
+@dataclass(frozen=True)
+class KineticTensors:
+    time_scale: float
+    concentation_scale: float
+    frame_time: torch.Tensor
+    measured_activity: torch.Tensor
+    whole_blood_at_frame: torch.Tensor
+    collocation_time: torch.Tensor
+    plasma_at_collocation: torch.Tensor
+
+
+def build_training_tensors(
+    exam: Examination,
+    region_name: str,
+    n_collocation_points: int,
+    early_phase_end: float = 5.0,
+    early_point_fraction: float = 0.5,
+) -> KineticTensors:
+    valid = exam.valid_frame_mask(region_name)
+    frame_mid = exam.frame_mid[valid]  # in min
+    measured = exam.region_activity_curve(region_name)[valid]
+    time_scale = float(exam.frame_end[valid][-1])  # in min
+    conc_scale = float(measured.max())
+
+    # try to have an increased density of collocation points over the input-function peak
+    early_point_count = int(early_point_fraction * n_collocation_points)
+    collocation_min = np.concatenate(
+        [
+            np.linspace(0.0, early_phase_end, early_point_count, endpoint=False),
+            np.linspace(early_phase_end, time_scale, n_collocation_points - early_point_count),
+        ]
+    )
+    _dtype = torch.get_default_dtype()
+
+    return KineticTensors(
+        time_scale=time_scale,
+        concentation_scale=conc_scale,
+        frame_time=torch.as_tensor(frame_mid / time_scale, dtype=_dtype).reshape(-1, 1),
+        measured_activity=torch.as_tensor(measured / conc_scale, dtype=_dtype).reshape(-1, 1),
+        whole_blood_at_frame=torch.as_tensor(
+            exam.whole_blood.eval(frame_mid) / conc_scale, dtype=_dtype
+        ).reshape(-1, 1),
+        collocation_time=torch.as_tensor(collocation_min / time_scale, dtype=_dtype).reshape(-1, 1),
+        plasma_at_collocation=torch.as_tensor(
+            exam.plasma.eval(collocation_min) / conc_scale, dtype=_dtype
+        ).reshape(-1, 1),
+    )

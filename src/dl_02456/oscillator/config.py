@@ -14,7 +14,7 @@ AVAILABLE_GRADIENT_METHODS = {"analytical", "autograd"}
 class OscillatorConfig(ExperimentConfig):
     """Dampened oscillator."""
 
-    # oscillator settings
+    # kinetic settings
     mass: float
     friction_coeff: float
     spring_const: float
