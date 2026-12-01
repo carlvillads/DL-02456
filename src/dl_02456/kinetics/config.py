@@ -34,7 +34,7 @@ class KineticConfig(ExperimentConfig):
     learn_blood_vol: bool
     lambda_phys: float
     lambda_ic: float
-    grad_method: str = "analytical"
+    grad_method: str = "autograd"
 
     def __post_init__(self) -> None:  # noqa: D105
         super().__post_init__()
@@ -55,8 +55,7 @@ class KineticConfig(ExperimentConfig):
             if lower_bound >= upper_bound:
                 raise ValueError(f"{interval_name} must satisfy lower bound < upper bound.")
 
-    # TODO
     @property
-    def params(self) -> ...:
-        """Return parameters."""
-        raise NotImplementedError
+    def rate_constants(self) -> tuple[float, float, float]:
+        """Return `(K1,k2,k3)`."""
+        return (self.K1, self.k2, self.k3)
