@@ -261,15 +261,17 @@ class CompartmentConcentrationNetwork(nn.Module):
     def __init__(self, hidden_unit_count: int = 64, hidden_layer_count: int = 3):
         super().__init__()
         input_size = 1
-        layers = []
+        layers: list[nn.Module] = []
 
         for _ in range(hidden_layer_count):
             layers += [nn.Linear(input_size, hidden_unit_count), nn.Tanh()]
             input_size = hidden_unit_count
         layers.append(nn.Linear(input_size, 2))
         self.layers = nn.Sequential(*layers)  # we have to unfold the python list for pytorch
+        # `(*layers)` unpacks the list and registers the parameters
 
     def forward(self, scaled_time: torch.Tensor) -> torch.Tensor:
+        """c_F(0) = c_B(0) = 0."""
         return scaled_time * self.layers(scaled_time)  # Hard IC
 
 
