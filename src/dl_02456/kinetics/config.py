@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from dl_02456.utils.config import ExperimentConfig
+from dl_02456.utils.config import AVAILABLE_OPTIMIZERS, ExperimentConfig
 
 AVAILABLE_SAMPLING_METHODS = {"uniform_grid", "uniform_random"}
 AVAILABLE_GRADIENT_METHODS = {"autograd"}  # we don't implement the analytical grads in this one
@@ -10,50 +10,45 @@ AVAILABLE_GRADIENT_METHODS = {"autograd"}  # we don't implement the analytical g
 
 @dataclass(frozen=True, kw_only=True)
 class KineticConfig(ExperimentConfig):
-    """Kinetic Configurations."""
+    """PIIN. Measured TAC to C_P, C_F, C_B."""
 
+    # dataset
+    dataset_dir: str
+    subject_id: str
+    region_name: str
+
+    # signal model
     V_b: float  # blood volume, always set to 0.05
+    whole_blood_2_plasma_ratio: float
 
-    # irreversible 2tcm where k4 = 0 always
-    K1: float  # rate constant
-    k2: float  # rate constant, back from tissue to plasma
-    k3: float  # rate constant, free compartment to bound one
-
-    # data settings
-    point_count: int
+    # time 'n' input represenaion
+    time_scale: float  # T [min] t=0 at injection
+    time_offset: float  # t0 [min] of logarithmic timne feature
     collocation_point_count: int
-    sampling_method: str
-    training_interval: tuple[float, float]
-    inference_interval: tuple[float, float]
-    eval_resolution: int
+    smallest_collocation_time: float  # [min]
 
-    # model settings
+    # network
     hidden_unit_count: int
     hidden_layer_count: int
-    learn_rate_constants: bool
-    learn_blood_vol: bool
-    lambda_phys: float
+
+    # losses
     lambda_ic: float
-    grad_method: str = "autograd"
+    lambda_plasma_data: float
+    lambda_plasma_ode: float
+    lambda_free_ode: float
+    lambda_bound_ode: float
+
+    # optimization
+    iter_count: int
 
     def __post_init__(self) -> None:  # noqa: D105
         super().__post_init__()
-        if self.sampling_method not in AVAILABLE_SAMPLING_METHODS:
-            raise ValueError(
-                f"sampling_method must be one of {sorted(AVAILABLE_SAMPLING_METHODS)}, "
-                f"not '{self.sampling_method}'."
-            )
+        object.__setattr__(self, "eval_region_names", tuple(self.eval_region_names))
 
-        if self.grad_method not in AVAILABLE_GRADIENT_METHODS:
+        if self.optimizer not in AVAILABLE_OPTIMIZERS:
             raise ValueError(
-                f"grad_method must be one of {sorted(AVAILABLE_GRADIENT_METHODS)}, "
-                f" got '{self.grad_method}'."
+                f"Unknown optimizer '{self.optimizer}'. Must be one of: {AVAILABLE_OPTIMIZERS}."
             )
-
-        for interval_name in ("training_interval", "inference_interval"):
-            lower_bound, upper_bound = getattr(self, interval_name)
-            if lower_bound >= upper_bound:
-                raise ValueError(f"{interval_name} must satisfy lower bound < upper bound.")
 
     @property
     def rate_constants(self) -> tuple[float, float, float]:
