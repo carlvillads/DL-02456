@@ -64,4 +64,4 @@ class KineticConfig(ExperimentConfig):
     @property
     def params(self) -> ...:
         """Return parameters."""
-        return NotImplementedError
+        raise NotImplementedError
