@@ -39,18 +39,12 @@ class KineticConfig(ExperimentConfig):
     lambda_bound_ode: float
 
     # optimization
-    iter_count: int
+    lbfgs_iter_count: int
 
     def __post_init__(self) -> None:  # noqa: D105
         super().__post_init__()
-        object.__setattr__(self, "eval_region_names", tuple(self.eval_region_names))
 
         if self.optimizer not in AVAILABLE_OPTIMIZERS:
             raise ValueError(
                 f"Unknown optimizer '{self.optimizer}'. Must be one of: {AVAILABLE_OPTIMIZERS}."
             )
-
-    @property
-    def rate_constants(self) -> tuple[float, float, float]:
-        """Return `(K1,k2,k3)`."""
-        return (self.K1, self.k2, self.k3)
