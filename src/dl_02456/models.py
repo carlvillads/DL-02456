@@ -2,10 +2,12 @@
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Any, ClassVar, Self, overload
 
 import torch
 from torch import nn
 
+from dl_02456.kinetics.config import KineticConfig
 from dl_02456.oscillator.config import OscillatorConfig
 from dl_02456.utils.config import ExperimentConfig
 
@@ -318,11 +320,23 @@ class KineticsPINN(CustomConfigurablePinnModel[KineticConfig]):
 MODEL_REGISTRY: dict[str, type[CustomConfigurablePinnModel[Any]]] = {
     "oscillator_single_hidden_layer": SingleHiddenLayerNetwork,
     "oscillator_hard_ic": HardInitCondNetwork,
+    "kin_irr_2tissue_cm": KineticsPINN,
 }
 
 
-def build_model(config: OscillatorConfig) -> TrajectoryModel:
+# the overloads make sure that the type hinting is correct depending on the model.
+@overload
+def build_model(config: OscillatorConfig) -> TrajectoryModel: ...
+@overload
+def build_model(config: KineticConfig) -> KineticsPINN: ...
+def build_model(config: ExperimentConfig) -> CustomConfigurablePinnModel[Any]:
     """Build model requested in the config."""
     if config.model not in MODEL_REGISTRY:
         raise ValueError(f"Unknown model: {config.model}")
-    return MODEL_REGISTRY[config.model].from_config(config)
+
+    model_class = MODEL_REGISTRY[config.model]
+    if not isinstance(config, model_class.config_type):
+        raise TypeError(
+            f"If you want to use the model '{config.model}', it requires '{model_class.config_type.__name__}'. Got '{type(config).__name__}'."
+        )
+    return model_class.from_config(config)
