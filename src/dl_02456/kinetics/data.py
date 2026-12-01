@@ -10,6 +10,25 @@ import torch
 
 
 @dataclass(frozen=True)
+class SubjectRegionTensors:
+    """ONe region one one subject. Time scaled by T tissue scaled by S and plasma scaled by S_P."""
+
+    time_scale: float  # T [min]
+    tissue_scale: float  # S [kBq/ml]
+    plasma_scale: float  # S_P [kBq/ml]
+    frame_time: torch.Tensor
+    measured_activity: torch.Tensor
+    plasma_time: torch.Tensor
+    plasma_activity: torch.Tensor
+    initial_plasma: float  # alpha / S_P
+    collocation_time: torch.Tensor
+
+    @property
+    def plasma_tissue_ratio(self) -> float:  # noqa:D102
+        return self.plasma_scale / self.tissue_scale
+
+
+@dataclass(frozen=True)
 class ArterialBlood:
     """Arterial samples, time in [min] and activity conc. in [kBq/ml]."""
 
@@ -76,6 +95,48 @@ def load_subject(dataset_dir: Path, subject_id: str) -> Examination:
 
 def list_subject_ids(dataset_dir: Path) -> list[str]:
     return sorted(p.name for p in dataset_dir.iterdir() if p.is_dir())
+
+
+def build_subject_region_tensors(
+    exam: Examination,
+    region_name: str,
+    time_scale: float,
+    collocation_point_count: int,
+    smallest_collocation_time: float,
+) -> SubjectRegionTensors:
+    valid = exam.valid_frame_mask(region_name)
+    measured = exam.region_activity_curve(region_name)[valid]
+    tissue_scale = float(measured.max())
+    plasma_scale = float(exam.plasma.activity.max())
+
+    # magic logarithmic spagin. should make many points in the first few minuts, and few in the end.
+    # (geometmic spaging)
+    collocation = np.concatenate(
+        [[0.0], np.geomspace(smallest_collocation_time, time_scale, collocation_point_count - 1)]
+    )
+
+    _dtype = torch.get_default_dtype()
+    return SubjectRegionTensors(
+        time_scale=time_scale,
+        tissue_scale=tissue_scale,
+        plasma_scale=plasma_scale,
+        frame_time=torch.as_tensor(
+            np.asarray(exam.frame_mid[valid] / time_scale), dtype=_dtype
+        ).reshape(-1, 1),
+        measured_activity=torch.as_tensor(
+            np.asarray(measured / tissue_scale), dtype=_dtype
+        ).reshape(-1, 1),
+        plasma_time=torch.as_tensor(
+            np.asarray(exam.plasma.time / time_scale), dtype=_dtype
+        ).reshape(-1, 1),
+        plasma_activity=torch.as_tensor(
+            np.asarray(exam.plasma.activity / plasma_scale), dtype=_dtype
+        ).reshape(-1, 1),
+        initial_plasma=float(exam.plasma.activity[0] / plasma_scale),
+        collocation_time=torch.as_tensor(
+            np.asarray(collocation / time_scale), dtype=_dtype
+        ).reshape(-1, 1),
+    )
 
 
 @dataclass(frozen=True)
