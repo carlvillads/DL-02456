@@ -283,9 +283,12 @@ class Irreversible2TissueParameters(nn.Module):
         initial_rate_constants: tuple[float, float, float] = (0.05, 0.05, 0.05),
         blood_vol_frac: float = 0.05,
         learn_blood_vol: bool = False,
+        learn_rate_constants: bool = True,
     ):
         super().__init__()
-        self.log_rate_constants = nn.Parameter(torch.log(torch.tensor(initial_rate_constants)))
+        self.log_rate_constants = nn.Parameter(
+            torch.log(torch.tensor(initial_rate_constants)), requires_grad=learn_rate_constants
+        )
         self.learn_blood_vol = learn_blood_vol
 
         if self.learn_blood_vol:
@@ -316,6 +319,25 @@ class KineticsPINN(CustomConfigurablePinnModel[KineticConfig]):
         super().__init__()
         self.network = network
         self.kinetics = kinetics
+
+    @classmethod
+    def from_config(cls, config: KineticConfig) -> KineticsPINN:
+        """Network from config parameters."""
+        network = CompartmentConcentrationNetwork(
+            config.hidden_unit_count, config.hidden_layer_count
+        )
+        kinetics = Irreversible2TissueParameters(
+            initial_rate_constants=(config.K1, config.k2, config.k3),
+            blood_vol_frac=config.V_b,
+            learn_rate_constants=config.learn_rate_constants,
+            learn_blood_vol=config.learn_blood_vol,
+        )
+
+        return cls(network, kinetics)
+
+    def forward(self, scaled_time: torch.Tensor) -> torch.Tensor:
+        """Return scaled (c_F, c_B)."""
+        return self.network(scaled_time)
 
 
 # Remember to update when adding more models
