@@ -14,7 +14,7 @@ class KineticConfig(ExperimentConfig):
 
     V_b: float  # blood volume, always set to 0.05
 
-    # irreversibel 2tcm where k4 = 0 always
+    # irreversible 2tcm where k4 = 0 always
     K1: float  # rate constant
     k2: float  # rate constant, back from tissue to plasma
     k3: float  # rate constant, free compartment to bound one
