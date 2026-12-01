@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from dl_02456.utils.config import ExperimentConfig
 
 AVAILABLE_SAMPLING_METHODS = {"uniform_grid", "uniform_random"}
-AVAILABLE_GRADIENT_METHODS = {"analytical", "autograd"}
+AVAILABLE_GRADIENT_METHODS = {"autograd"}  # we don't implement the analytical grads in this one
 
 
 @dataclass(frozen=True, kw_only=True)
