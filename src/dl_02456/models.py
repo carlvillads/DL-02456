@@ -7,6 +7,19 @@ import torch
 from torch import nn
 
 from dl_02456.oscillator.config import OscillatorConfig
+from dl_02456.utils.config import ExperimentConfig
+
+
+class CustomConfigurablePinnModel[ConfigType: ExperimentConfig](nn.Module, ABC):
+    """Base class for all models that we can make based on the ExperimentConfig."""
+
+    # <https://typing.python.org/en/latest/spec/class-compat.html>
+    config_type: ClassVar[type[ExperimentConfig]]
+
+    @classmethod
+    @abstractmethod
+    def from_config(cls, config: ConfigType) -> Self:
+        """Construct model from a loaded config."""
 
 
 @dataclass
@@ -51,13 +64,10 @@ class ParameterGradients:
 
 
 # Use this as the base model for the oscillator models
-class TrajectoryModel(nn.Module, ABC):
+class TrajectoryModel(CustomConfigurablePinnModel[OscillatorConfig]):
     """Base class for networks that map times of shape `(N, 1)` to displacements of shape `(N, 1)`."""
 
-    @classmethod
-    @abstractmethod
-    def from_config(cls, config: OscillatorConfig) -> TrajectoryModel:
-        """Construct model from loaded configuration."""
+    config_type = OscillatorConfig
 
     @abstractmethod
     def forward(self, t: torch.Tensor) -> torch.Tensor:
@@ -291,7 +301,11 @@ class Irreversible2TissueParameters(nn.Module):
         return K1 * k3 / (k2 + k3)
 
 
-class KineticsPINN(nn.Module):
+class KineticsPINN(CustomConfigurablePinnModel[KineticConfig]):
+    """Irreversible 2 tissue compartment PINN. time->(c_F, c_B)."""
+
+    config_type = KineticConfig
+
     def __init__(
         self, network: CompartmentConcentrationNetwork, kinetics: Irreversible2TissueParameters
     ):
@@ -301,7 +315,7 @@ class KineticsPINN(nn.Module):
 
 
 # Remember to update when adding more models
-MODEL_REGISTRY: dict[str, type[TrajectoryModel]] = {
+MODEL_REGISTRY: dict[str, type[CustomConfigurablePinnModel[Any]]] = {
     "oscillator_single_hidden_layer": SingleHiddenLayerNetwork,
     "oscillator_hard_ic": HardInitCondNetwork,
 }
