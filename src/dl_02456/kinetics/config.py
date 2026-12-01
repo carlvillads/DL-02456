@@ -29,6 +29,9 @@ class KineticConfig(ExperimentConfig):
 
     # model settings
     hidden_unit_count: int
+    hidden_layer_count: int
+    learn_rate_constants: bool
+    learn_blood_vol: bool
     lambda_phys: float
     lambda_ic: float
     grad_method: str = "analytical"
