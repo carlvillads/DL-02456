@@ -296,14 +296,14 @@ class Irreversible2TissueParameters(nn.Module):
         else:
             self.register_buffer("fixed_blood_vol", torch.tensor(blood_vol_frac))
 
-    def rate_constants(self):
+    def rate_constants(self):  # noqa: D102
         K1, k2, k3 = torch.exp(self.log_rate_constants)
         return K1, k2, k3
 
-    def blood_vol_frac(self):
+    def blood_vol_frac(self):  # noqa: D102
         return torch.sigmoid(self.logit_blood_vol) if self.learn_blood_vol else self.fixed_blood_vol
 
-    def net_influx_rate(self):
+    def net_influx_rate(self):  # noqa: D102
         K1, k2, k3 = self.rate_constants()
         return K1 * k3 / (k2 + k3)
 
