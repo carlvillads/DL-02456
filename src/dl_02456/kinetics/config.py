@@ -12,14 +12,6 @@ AVAILABLE_GRADIENT_METHODS = {"analytical", "autograd"}
 class KineticConfig(ExperimentConfig):
     """Kinetic Configurations."""
 
-    # kinetic settings
-    C_P: float  # plasma compartment
-    C_F: float  # reversible tissue compartment (free)
-    C_B: float  # iriversible tissue compartment (bound)
-    C_T: float  # general tissue compartment (both CF and CB)
-    C_b: float  # total radioactivity concentration in the whole blood
-    C_m: float  # Concentration measured by PET concentration (output)
-
     V_b: float  # blood volume, always set to 0.05
 
     # irreversibel 2tcm where k4 = 0 always
