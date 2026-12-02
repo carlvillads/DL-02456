@@ -19,6 +19,7 @@ def train_single_curve(
     learning_rate: float,
     iteration_count: int,
 ) -> list[dict[str, float]]:
+    """Training for one subvject and setting up network parameters."""
     match optimizer_name.lower():
         case "lbfgs":
             optimizer = torch.optim.LBFGS(
@@ -63,6 +64,7 @@ def train_single_curve(
 
 
 def run_single_curve_experiment(config: KineticConfig):
+    """Collect the experiment and run."""
     torch.set_default_dtype(config.dtype)
     torch.manual_seed(config.seed)
 
