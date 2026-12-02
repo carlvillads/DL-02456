@@ -37,7 +37,7 @@ def fit_reference_model(
     )
     mse = (result.fun @ result.fun) / (measured.size - 3)
     covariance = mse * np.linalg.inv(result.jac.T @ result.jac)
-    K1, k2, k3 = result.x
+    K1, k2, k3 = result.x  # rate constantss
     return {
         "K1": K1,
         "k2": k2,

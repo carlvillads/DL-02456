@@ -8,12 +8,14 @@ from dl_02456.models import KineticsNetworkSingleCurve
 
 
 def time_derivative(output: torch.Tensor, scaled_time: torch.Tensor) -> torch.Tensor:
+    """Gradients."""
     return torch.autograd.grad(output.sum(), scaled_time, create_graph=True)[0]
 
 
 def compute_losses(
     network: KineticsNetworkSingleCurve, tensors: SubjectRegionTensors, config: KineticConfig
 ) -> tuple[torch.Tensor, dict[str, float]]:
+    """All losses for data tissue, data plasma, physics, initial condition and total."""
     K1, k2, k3 = network.rate_constants()
     T = tensors.time_scale
     ratio = tensors.plasma_tissue_ratio

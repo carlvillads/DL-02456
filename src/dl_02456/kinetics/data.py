@@ -14,14 +14,14 @@ class SubjectRegionTensors:
     """ONe region one one subject. Time scaled by T tissue scaled by S and plasma scaled by S_P."""
 
     time_scale: float  # T [min]
-    tissue_scale: float  # S [kBq/ml]
-    plasma_scale: float  # S_P [kBq/ml]
+    tissue_scale: float  # S [kBq/cc]
+    plasma_scale: float  # S_P [kBq/cc]
     frame_time: torch.Tensor
-    measured_activity: torch.Tensor
+    measured_activity: torch.Tensor  # c_m including all compartments
     plasma_time: torch.Tensor
     plasma_activity: torch.Tensor
     initial_plasma: float  # alpha / S_P
-    collocation_time: torch.Tensor
+    collocation_time: torch.Tensor  # for network
 
     @property
     def plasma_tissue_ratio(self) -> float:  # noqa:D102
@@ -33,13 +33,15 @@ class ArterialBlood:
     """Arterial samples, time in [min] and activity conc. in [kBq/ml]."""
 
     time: np.ndarray
-    activity: np.ndarray
+    activity: np.ndarray  # decay counts
 
     def eval(self, time: np.ndarray) -> np.ndarray:
         """PCHIP iterpolation."""
         # should be the same as in the MATLAB:
         # <https://docs.scipy.org/doc/scipy/reference/generated/scipy.interpolate.PchipInterpolator.html>
-        values = interpolate.PchipInterpolator(self.time, self.activity, extrapolate=True)(time)
+        values = interpolate.PchipInterpolator(self.time, self.activity, extrapolate=True)(
+            time
+        )  # interpolate to pet frame mid tiems
         return np.where(time < self.time[0], 0.0, values)
 
 
@@ -47,11 +49,11 @@ class ArterialBlood:
 class Examination:
     """One examination. Times in [min]."""
 
-    subject_id: str
+    subject_id: str  # NB subj 02 incorrect data exported from nru
     frame_start: np.ndarray
     frame_end: np.ndarray
     region_names: tuple[str, ...]
-    region_activity: np.ndarray  # [kBq/ml]
+    region_activity: np.ndarray  # [kBq/cc]
     plasma: ArterialBlood
     whole_blood: ArterialBlood
 
