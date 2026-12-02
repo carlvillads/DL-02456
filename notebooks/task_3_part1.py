@@ -17,7 +17,7 @@ with app.setup:
 
 @app.cell
 def _():
-    config = KineticConfig.load("task_3_test_v1")
+    config = KineticConfig.load("task_3_test_v2")
     network, tensors, history, reference = run_single_curve_experiment(config)
     return config, history, network, reference, tensors
 
@@ -39,7 +39,7 @@ def _(config, history):
         loss_figure, loss_axis = plt.subplots(figsize=(8, 4))
         for name in loss_names:
             loss_axis.semilogy([row[name] for row in history], label=name.removeprefix("loss/"))
-        
+    
         loss_axis.axvline(adam_row_count, color="grey", linestyle="--", label="Adam to L-BFGS")
         loss_axis.set_xlabel(f"Logged step (every {config.log_interval})")
         loss_axis.set_ylabel("Loss")
@@ -64,7 +64,7 @@ def _(network, tensors):
         plasma_axis.set_xlabel("Time [min]")
         plasma_axis.set_ylabel("Activity [kBq/mL]")
         plasma_axis.legend()
-    
+
         tissue_axis.plot(tensors.frame_time.squeeze() * T, tensors.measured_activity.squeeze() * S,
                          "o", markersize=4, label="Measured $C_m$")
         tissue_axis.plot(minutes, free.squeeze() * S, label="PINN $C_F$")
