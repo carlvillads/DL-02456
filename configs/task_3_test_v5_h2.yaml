@@ -1,5 +1,5 @@
 run: task_3_step_1_eb01_neocortex
-experiment_name: kinetics_single_curve_lbfgs_h2
+experiment_name: kinetics_single_curve_adam_h2
 model: kinetics_single_curve
 seed: 666
 precision: float64
