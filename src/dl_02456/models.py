@@ -277,6 +277,7 @@ class KineticsNetworkSingleCurve(CustomConfigurablePinnModel[KineticConfig]):
 
     @classmethod
     def from_config(cls, config: KineticConfig) -> KineticsNetworkSingleCurve:
+        """Class for hidden units, layer and time(s)."""
         return cls(
             config.hidden_unit_count,
             config.hidden_layer_count,
@@ -326,6 +327,7 @@ def build_model(config: ExperimentConfig) -> CustomConfigurablePinnModel[Any]:
 def build_multiplayer_perception(
     input_size: int, hidden_unit_count: int, hidden_layer_count: int, output_size: int
 ) -> nn.Sequential:
+    """Network multi layer."""
     layers: list[nn.Module] = []
 
     for _ in range(hidden_layer_count):

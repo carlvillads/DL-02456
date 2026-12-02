@@ -54,10 +54,11 @@ def compute_training_metrics(
 ) -> dict[str, float]:
     """Return every loss term and its gradient norm. Evaluated at the current parameters."""
     L_data, grad_L_data = loss_data(model, t_data, x_data)
-    L_phys, grad_L_phys = loss_phys(model, t_colloc, config.oscillator_params)
-    L_ic, grad_L_ic = loss_ic(model)
-    L_total = L_data + config.lambda_phys * L_phys + config.lambda_ic * L_ic
+    L_phys, grad_L_phys = loss_phys(model, t_colloc, config.oscillator_params)  # physics loss
+    L_ic, grad_L_ic = loss_ic(model)  # initial condition loss
+    L_total = L_data + config.lambda_phys * L_phys + config.lambda_ic * L_ic  # total loss
 
+    # results
     return {
         "train/total_loss": L_total.item(),
         "train/data_loss": L_data.item(),
@@ -88,7 +89,7 @@ def train(
         )
         set_gradients(model, grad_L)
 
-        return L
+        return L  # loss, analytical
 
     def closure_autograd() -> torch.Tensor:
         L, grad_L = combined_loss_autograd(
@@ -96,7 +97,7 @@ def train(
         )
         set_gradients(model, grad_L)
 
-        return L
+        return L  # loss
 
     if config.grad_method == "autograd":
         closure = closure_autograd
