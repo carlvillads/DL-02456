@@ -99,6 +99,7 @@ def load_subject(dataset_dir: Path, subject_id: str) -> Examination:
 
 
 def list_subject_ids(dataset_dir: Path) -> list[str]:
+    """List for subject ids sorted."""
     return sorted(p.name for p in dataset_dir.iterdir() if p.is_dir())
 
 
