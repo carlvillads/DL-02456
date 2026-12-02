@@ -57,12 +57,15 @@ class Examination:
 
     @property
     def frame_mid(self) -> np.ndarray:
+        """Time activity curve mid-frame times."""
         return 0.5 * (self.frame_start + self.frame_end)
 
     def region_activity_curve(self, region_name: str) -> np.ndarray:
+        """Activity curve for specific region."""
         return self.region_activity[:, self.region_names.index(region_name)]
 
     def valid_frame_mask(self, region_name: str) -> np.ndarray:
+        """Locating first actual data index for valid frame mask."""
         activity = self.region_activity_curve(region_name)
         first_signal_idx = np.flatnonzero(activity > 0.0)[0]
         mask = activity != 0.0
@@ -72,6 +75,7 @@ class Examination:
 
 
 def read_blood_curve(path: Path) -> ArterialBlood:
+    """Get blood data for time and actitvy."""
     table = pd.read_csv(path, sep="\t").dropna()  # avoid the NaN rows some of the files have
     return ArterialBlood(
         time=table.iloc[:, 0].to_numpy(float) / 60.0,  # seconds to minutes
@@ -80,6 +84,7 @@ def read_blood_curve(path: Path) -> ArterialBlood:
 
 
 def load_subject(dataset_dir: Path, subject_id: str) -> Examination:
+    """Get subject data and read table for all inputs."""
     subj_dir = dataset_dir.joinpath(subject_id)
     table = pd.read_csv(subj_dir.joinpath(f"{subject_id}-nonPVE.tac"), sep="\t")
     return Examination(
@@ -104,6 +109,7 @@ def build_subject_region_tensors(
     collocation_point_count: int,
     smallest_collocation_time: float,
 ) -> SubjectRegionTensors:
+    """Make all points same scale and valid for network."""
     valid = exam.valid_frame_mask(region_name)
     measured = exam.region_activity_curve(region_name)[valid]
     tissue_scale = float(measured.max())
@@ -141,6 +147,8 @@ def build_subject_region_tensors(
 
 @dataclass(frozen=True)
 class KineticTensors:
+    """Input class from measured data sampll files."""
+
     time_scale: float
     concentation_scale: float
     frame_time: torch.Tensor
@@ -157,6 +165,7 @@ def build_training_tensors(
     early_phase_end: float = 5.0,
     early_point_fraction: float = 0.5,
 ) -> KineticTensors:
+    """Tensors for kinetic modeeling."""
     valid = exam.valid_frame_mask(region_name)
     frame_mid = exam.frame_mid[valid]  # in min
     measured = exam.region_activity_curve(region_name)[valid]
