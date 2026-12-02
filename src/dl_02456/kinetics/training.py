@@ -29,6 +29,9 @@ def train_single_curve(
         case "adam":
             optimizer = torch.optim.Adam(network.parameters(), lr=learning_rate)
 
+        case "sgd":  # added ek for testing config
+            optimizer = torch.optim.SGD(network.parameters(), lr=learning_rate)
+
         case "adamw":
             raise NotImplementedError  # TODO!!!
 
