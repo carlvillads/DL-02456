@@ -20,7 +20,7 @@ def train_single_curve(
     iteration_count: int,
 ) -> list[dict[str, float]]:
     """Training for one subvject and setting up network parameters."""
-    match optimizer_name.lower():
+    match optimizer_name.lower():  # someting seems off with the optimizer when called in config
         case "lbfgs":
             optimizer = torch.optim.LBFGS(
                 network.parameters(), lr=learning_rate, line_search_fn="strong_wolfe"
