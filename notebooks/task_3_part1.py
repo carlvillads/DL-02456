@@ -17,7 +17,7 @@ with app.setup:
 
 @app.cell
 def _():
-    config = KineticConfig.load("task_3_eb03_adam") #change this for config runs
+    config = KineticConfig.load("task_3_eb03_lbfgs") #change this for config runs
     network, tensors, history, reference = run_single_curve_experiment(config)
     return config, history, network, reference, tensors
 
