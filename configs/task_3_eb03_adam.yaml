@@ -1,4 +1,4 @@
-run: task_3_step_1_eb03_neocortex
+run: task_3_step_1_eb03_neocortex #best one yet but no reference from special course on rate constants (new subject)
 experiment_name: kinetics_single_curve
 model: kinetics_single_curve
 seed: 666
