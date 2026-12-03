@@ -50,7 +50,7 @@ def _(config, history):
 @app.cell
 def _(network, tensors):
     T, S, S_P = tensors.time_scale, tensors.tissue_scale, tensors.plasma_scale
-    dense_time = torch.logspace(1e-4, 1.0, 2000).reshape(-1, 1)
+    dense_time = torch.logspace(-4, 0, 2000).reshape(-1, 1)
     with torch.no_grad():
         plasma, free, bound = network(dense_time)
     minutes = dense_time.squeeze() * T
