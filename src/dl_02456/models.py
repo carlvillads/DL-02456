@@ -1,12 +1,28 @@
 """Torch models."""
 
+import math
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+from typing import Any, ClassVar, Self, overload
 
 import torch
 from torch import nn
 
+from dl_02456.kinetics.config import KineticConfig
 from dl_02456.oscillator.config import OscillatorConfig
+from dl_02456.utils.config import ExperimentConfig
+
+
+class CustomConfigurablePinnModel[ConfigType: ExperimentConfig](nn.Module, ABC):
+    """Base class for all models that we can make based on the ExperimentConfig."""
+
+    # <https://typing.python.org/en/latest/spec/class-compat.html>
+    config_type: ClassVar[type[ExperimentConfig]]
+
+    @classmethod
+    @abstractmethod
+    def from_config(cls, config: ConfigType) -> Self:
+        """Construct model from a loaded config."""
 
 
 @dataclass
@@ -51,13 +67,10 @@ class ParameterGradients:
 
 
 # Use this as the base model for the oscillator models
-class TrajectoryModel(nn.Module, ABC):
+class TrajectoryModel(CustomConfigurablePinnModel[OscillatorConfig]):
     """Base class for networks that map times of shape `(N, 1)` to displacements of shape `(N, 1)`."""
 
-    @classmethod
-    @abstractmethod
-    def from_config(cls, config: OscillatorConfig) -> TrajectoryModel:
-        """Construct model from loaded configuration."""
+    config_type = OscillatorConfig
 
     @abstractmethod
     def forward(self, t: torch.Tensor) -> torch.Tensor:
@@ -243,72 +256,83 @@ class HardInitCondNetwork(SingleHiddenLayerNetwork):
         return grad_x_tilde, grad_dx_tilde_dt, grad_d2x_tilde_dt2
 
 
-class CompartmentConcentrationNetwork(nn.Module):
-    """`tau` -> (c_F, c_B)."""
+class KineticsNetworkSingleCurve(CustomConfigurablePinnModel[KineticConfig]):
+    """tau -> (c_P, c_F, c_B)."""
 
-    def __init__(self, hidden_unit_count: int = 64, hidden_layer_count: int = 3):
-        super().__init__()
-        input_size = 1
-        layers = []
-
-        for _ in range(hidden_layer_count):
-            layers += [nn.Linear(input_size, hidden_unit_count), nn.Tanh()]
-            input_size = hidden_unit_count
-        layers.append(nn.Linear(input_size, 2))
-        self.layers = layers
-
-    def forward(self, scaled_time: torch.Tensor) -> torch.Tensor:
-        return scaled_time * self.layers(scaled_time)  # Hard IC
-
-
-class Irreversible2TissueParameters(nn.Module):
-    """K1 [ml/cm3/min], k2, k3 [1/min]."""
+    config_type = KineticConfig
 
     def __init__(
         self,
-        initial_rate_constants: tuple[float, float, float] = (0.05, 0.05, 0.05),
-        blood_vol_frac: float = 0.05,
-        learn_blood_vol: bool = False,
+        hidden_unit_count: int,
+        hidden_layer_count: int,
+        time_scale: float,
+        time_offset: float,
+        initial_rate_const: float = 0.05,
     ):
         super().__init__()
-        self.log_rate_constants = nn.Parameter(torch.log(torch.tensor(initial_rate_constants)))
-        self.learn_blood_vol = learn_blood_vol
+        self.layers = build_multiplayer_perception(1, hidden_unit_count, hidden_layer_count, 3)
+        self.log_rate_constants = nn.Parameter(torch.full((3,), math.log(initial_rate_const)))
+        self.time_ratio = time_scale / time_offset
+        self.normalisation = math.log1p(self.time_ratio)
 
-        if self.learn_blood_vol:
-            self.logit_blood_vol = nn.Parameter(torch.logit(torch.tensor(blood_vol_frac)))
-        else:
-            self.register_buffer("fixed_blood_vol", torch.tensor(blood_vol_frac))
+    @classmethod
+    def from_config(cls, config: KineticConfig) -> KineticsNetworkSingleCurve:
+        """Class for hidden units, layer and time(s)."""
+        return cls(
+            config.hidden_unit_count,
+            config.hidden_layer_count,
+            config.time_scale,
+            config.time_offset,
+        )
 
-    def rate_constants(self):
+    def forward(self, scaled_time: torch.Tensor):
+        """Retun c_P, c_F, c_B (each shape `(N,1)`)."""
+        # log1p will stretch the first minutes over a lagr part of the input range
+        time_feature = torch.log1p(self.time_ratio * scaled_time) / self.normalisation
+        output = self.layers(time_feature)
+        return output[:, 0:1], output[:, 1:2], output[:, 2:3]
+
+    def rate_constants(self) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Return K1, k2, k3 [1/min]."""
         K1, k2, k3 = torch.exp(self.log_rate_constants)
         return K1, k2, k3
 
-    def blood_vol_frac(self):
-        return torch.sigmoid(self.logit_blood_vol) if self.learn_blood_vol else self.fixed_blood_vol
-
-    def net_influx_rate(self):
-        K1, k2, k3 = self.rate_constants()
-        return K1 * k3 / (k2 + k3)
-
-
-class KineticsPINN(nn.Module):
-    def __init__(
-        self, network: CompartmentConcentrationNetwork, kinetics: Irreversible2TissueParameters
-    ):
-        super().__init__()
-        self.network = network
-        self.kinetics = kinetics
-
 
 # Remember to update when adding more models
-MODEL_REGISTRY: dict[str, type[TrajectoryModel]] = {
+MODEL_REGISTRY: dict[str, type[CustomConfigurablePinnModel[Any]]] = {
     "oscillator_single_hidden_layer": SingleHiddenLayerNetwork,
     "oscillator_hard_ic": HardInitCondNetwork,
+    "kinetics_single_curve": KineticsNetworkSingleCurve,
 }
 
 
-def build_model(config: OscillatorConfig) -> TrajectoryModel:
+# the overloads make sure that the type hinting is correct depending on the model.
+@overload
+def build_model(config: OscillatorConfig) -> TrajectoryModel: ...
+@overload
+def build_model(config: KineticConfig) -> KineticsNetworkSingleCurve: ...
+def build_model(config: ExperimentConfig) -> CustomConfigurablePinnModel[Any]:
     """Build model requested in the config."""
     if config.model not in MODEL_REGISTRY:
         raise ValueError(f"Unknown model: {config.model}")
-    return MODEL_REGISTRY[config.model].from_config(config)
+
+    model_class = MODEL_REGISTRY[config.model]
+    if not isinstance(config, model_class.config_type):
+        raise TypeError(
+            f"If you want to use the model '{config.model}', it requires '{model_class.config_type.__name__}'. Got '{type(config).__name__}'."
+        )
+    return model_class.from_config(config)
+
+
+def build_multiplayer_perception(
+    input_size: int, hidden_unit_count: int, hidden_layer_count: int, output_size: int
+) -> nn.Sequential:
+    """Network multi layer."""
+    layers: list[nn.Module] = []
+
+    for _ in range(hidden_layer_count):
+        layers += [nn.Linear(input_size, hidden_unit_count), nn.Tanh()]
+        input_size = hidden_unit_count
+
+    layers.append(nn.Linear(input_size, output_size))  # output layer
+    return nn.Sequential(*layers)

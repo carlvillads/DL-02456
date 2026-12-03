@@ -55,7 +55,7 @@ def estimate_grad_finite_diff(
 
         for i in range(len(flat_parameter)):
             original_value = flat_parameter[i].item()
-
+            # computing loss
             flat_parameter[i] = original_value + epsilon
             loss_plus, _ = compute_loss(loss_term, model, t_data, x_data, t_colloc, config)
 
@@ -140,7 +140,7 @@ def run_gradient_verification(
                 raise ValueError(
                     f"{parameter_name}: analytical gradient has shape {tuple(analytical.shape)}, but the parameter has shape {tuple(numerical.shape)}."
                 )
-
+            # stats
             max_error, median_error, normwise_error = compute_relative_errors(analytical, numerical)
             results.append(
                 {

@@ -9,8 +9,13 @@ def fit_reference_model(
     region_name: str,
     blood_vol_frac: float = 0.05,
     step: float = 1 / 30,
-    initial_rate_constants: tuple[float, float, float] = (0.05, 0.05, 0.05),
+    initial_rate_constants: tuple[float, float, float] = (
+        0.05,
+        0.05,
+        0.05,
+    ),  # start parameters for interp
 ):
+    """From Examination fitting the reference kinetic model for network."""
     grid = np.arange(exam.plasma.time[0], exam.plasma.time[-1] + 0.5 * step, step)
     plasma = exam.plasma.eval(grid)
     whole_blood = exam.whole_blood.eval(grid)
@@ -22,7 +27,9 @@ def fit_reference_model(
         K1, k2, k3 = rate_consts
         impulse_response = K1 * k3 / (k2 + k3) + K1 * k2 / (k2 + k3) * np.exp(-(k2 + k3) * grid)
         tissue = step * np.convolve(plasma, impulse_response)[: grid.size]
-        curve = (1 - blood_vol_frac) * tissue + blood_vol_frac * whole_blood
+        curve = (
+            1 - blood_vol_frac
+        ) * tissue + blood_vol_frac * whole_blood  # measured pet signam Cm
         return interpolate.PchipInterpolator(grid, curve, extrapolate=True)(frame_mid)  # min
 
     result = optimize.least_squares(
@@ -30,7 +37,7 @@ def fit_reference_model(
     )
     mse = (result.fun @ result.fun) / (measured.size - 3)
     covariance = mse * np.linalg.inv(result.jac.T @ result.jac)
-    K1, k2, k3 = result.x
+    K1, k2, k3 = result.x  # rate constantss
     return {
         "K1": K1,
         "k2": k2,

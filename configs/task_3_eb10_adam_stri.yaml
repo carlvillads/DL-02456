@@ -1,0 +1,32 @@
+run: task_3_step_1_eb10_stri
+experiment_name: kinetics_single_curve
+model: kinetics_single_curve
+seed: 666
+precision: float64
+device: cpu
+optimizer: adam
+lr: 1.0e-3
+iter_count: 2000
+lbfgs_iter_count: 300
+log_interval: 50
+
+dataset_dir: '/Users/emiliekuszon/Downloads/kinmod_test/'
+subject_id: EB10
+region_name: Striatum
+
+V_b: 0.05
+whole_blood_2_plasma_ratio: 0.91
+
+time_scale: 111.0
+time_offset: 0.5
+collocation_point_count: 200
+smallest_collocation_time: 0.05
+
+hidden_unit_count: 64
+hidden_layer_count: 3
+
+lambda_ic: 1.0
+lambda_plasma_data: 1.0
+lambda_plasma_ode: 0.0
+lambda_free_ode: 1.0e-2
+lambda_bound_ode: 1.0e-2

@@ -12,7 +12,7 @@ CONFIG_DIR = Path(__file__).resolve().parents[3].joinpath("configs")
 # just add more options in the future if we need them.
 AVAILABLE_PRECISIONS = {"float32": torch.float32, "float64": torch.float64}
 AVAILABLE_SAMPLING_METHODS = {"uniform_grid", "uniform_random"}
-AVAILABLE_OPTIMIZERS = {"adam", "lbfgs"}
+AVAILABLE_OPTIMIZERS = {"adam", "lbfgs", "adamw", "sgd"}  # added sgd EK
 
 
 def resolve_config_path(config_file: str | Path) -> Path:
