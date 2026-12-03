@@ -17,7 +17,7 @@ with app.setup:
 
 @app.cell
 def _():
-    config = KineticConfig.load("task_3_test_v1") #change this for config runs
+    config = KineticConfig.load("task_3_eb06_adam") #change this for config runs
     network, tensors, history, reference = run_single_curve_experiment(config)
     return config, history, network, reference, tensors
 
@@ -74,8 +74,6 @@ def _(network, tensors):
         tissue_axis.legend()
     # plt.savefig("fit_curves.pdf", dpi=600)
     curve_figure
-
-    return
 
 
 @app.cell
