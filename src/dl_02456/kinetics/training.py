@@ -33,7 +33,7 @@ def train_single_curve(
             optimizer = torch.optim.SGD(network.parameters(), lr=learning_rate)
 
         case "adamw":
-            raise NotImplementedError  # TODO!!!
+            optimizer = torch.optim.AdamW(network.parameters(), lr=learning_rate)
 
         case _:
             raise ValueError(f"unexpected optimizer_name: '{optimizer_name}'.")
