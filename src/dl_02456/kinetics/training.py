@@ -80,8 +80,13 @@ def run_single_curve_experiment(config: KineticConfig):
         config.smallest_collocation_time,
     )
     network = build_model(config)
-    history = train_single_curve(network, tensors, config, "adam", config.lr, config.iter_count)
-    history += train_single_curve(network, tensors, config, "lbfgs", 1.0, config.lbfgs_iter_count)
+    history = train_single_curve(
+        network, tensors, config, config.optimizer, config.lr, config.iter_count
+    )
+    if config.lbfgs_iter_count > 0:
+        history += train_single_curve(
+            network, tensors, config, "lbfgs", 1.0, config.lbfgs_iter_count
+        )
     reference = fit_reference_model(exam, config.region_name, blood_vol_frac=config.V_b)
 
     return network, tensors, history, reference
