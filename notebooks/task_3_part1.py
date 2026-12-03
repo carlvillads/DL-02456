@@ -17,7 +17,7 @@ with app.setup:
 
 @app.cell
 def _():
-    config = KineticConfig.load("task_3_sgd_eb10") #change this for config runs
+    config = KineticConfig.load("task_3_test_v1") #change this for config runs
     network, tensors, history, reference = run_single_curve_experiment(config)
     return config, history, network, reference, tensors
 
@@ -72,7 +72,10 @@ def _(network, tensors):
         tissue_axis.plot(minutes, (free + bound).squeeze() * S, label="PINN $C_F + C_B$")
         tissue_axis.set_xlabel("Time [min]") #consider making time axis shorter 
         tissue_axis.legend()
+    # plt.savefig("fit_curves.pdf", dpi=600)
     curve_figure
+
+    return
 
 
 @app.cell
