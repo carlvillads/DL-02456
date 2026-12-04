@@ -25,6 +25,7 @@ def fit_reference_model(
 
     def pred(rate_consts: np.ndarray) -> np.ndarray:
         K1, k2, k3 = rate_consts
+        # k3 = Ki * k2 / (K1 - Ki)  # test for slope fit to make k3 and k2 improve
         impulse_response = K1 * k3 / (k2 + k3) + K1 * k2 / (k2 + k3) * np.exp(-(k2 + k3) * grid)
         tissue = step * np.convolve(plasma, impulse_response)[: grid.size]
         curve = (

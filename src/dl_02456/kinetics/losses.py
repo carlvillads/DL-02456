@@ -27,6 +27,7 @@ def compute_losses(
     pred = config.V_b * config.whole_blood_2_plasma_ratio * ratio * C_P + (1 - config.V_b) * (
         C_F + C_B
     )
+    # pred = config.V_b * ratio * C_P + (1 - config.V_b) * (C_F + C_B)
     loss_data_tissue = (pred - tensors.measured_activity).pow(2).mean()
 
     # L_{data,plasma}
