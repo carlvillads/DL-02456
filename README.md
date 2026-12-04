@@ -36,7 +36,7 @@ To launch MLflow, loading the correct database file:
 uv run launch-mlflow
 ```
 
-(Remember <kbr>Ctrl</kbr>+<kbr>C</kbr> to quit)
+(Remember <kbd>Ctrl</kbd>+<kbd>C</kbd> to quit)
 
 To launch [marimo](https://marimo.io/) (for some of the notebooks):
 
@@ -44,6 +44,6 @@ To launch [marimo](https://marimo.io/) (for some of the notebooks):
 uv run marimo edit notebooks/
 ```
 
-(Remember <kbr>Ctrl</kbr>+<kbr>C</kbr> to quit)
+(Remember <kbd>Ctrl</kbd>+<kbd>C</kbd> to quit)
 
 ![meme](https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhgAfET7S5liNr_Bvd9W2TN0sVx9YelDhVB4LY7CAgKbdMVd8anFdxQKNunekUPZC4fiS9mqdn0kUByuKhy28nKUcNCjl51HEGcpOTeTf9009yUX8x9XgxBCOt8EV7IGQ5N5R6aUPGAxy8/s1600/IMG_2294.JPG)
