@@ -652,7 +652,7 @@ wheels = [
 
 [[package]]
 name = "dl-02456"
-version = "0.1.0"
+version = "2026.12.4"
 source = { editable = "." }
 dependencies = [
     { name = "marimo" },
