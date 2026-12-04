@@ -9,7 +9,8 @@ def fit_reference_model(
     region_name: str,
     blood_vol_frac: float = 0.05,
     step: float = 1 / 30,
-    initial_rate_constants: tuple[float, float, float] = (
+    initial_rate_constants: tuple[float, float, float, float] = (
+        0.05,
         0.05,
         0.05,
         0.05,
@@ -24,7 +25,8 @@ def fit_reference_model(
     measured = exam.region_activity_curve(region_name)[valid]
 
     def pred(rate_consts: np.ndarray) -> np.ndarray:
-        K1, k2, k3 = rate_consts
+        K1, k2, k3, Ki = rate_consts
+        k3 = Ki * k2 / (K1 - Ki)  # test for slope fit to make k3 and k2 improve
         impulse_response = K1 * k3 / (k2 + k3) + K1 * k2 / (k2 + k3) * np.exp(-(k2 + k3) * grid)
         tissue = step * np.convolve(plasma, impulse_response)[: grid.size]
         curve = (
@@ -42,7 +44,7 @@ def fit_reference_model(
         "K1": K1,
         "k2": k2,
         "k3": k3,
-        "Ki": K1 * k3 / (k2 + k3),
+        # "Ki": K1 * k3 / (k2 + k3),
         "mse": mse,
         "relative_standard_error": np.sqrt(np.diag(covariance)) / result.x,  # matlab "Cov_*"
     }

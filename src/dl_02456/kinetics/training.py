@@ -52,7 +52,7 @@ def train_single_curve(
         optimizer.step(closure)
 
         if iteration % config.log_interval == 0:
-            K1, k2, k3 = network.rate_constants()
+            K1, k2, k3, Ki = network.rate_constants()
             history.append(
                 {
                     "phase": optimizer_name,
@@ -61,6 +61,7 @@ def train_single_curve(
                     "rate/K1": K1.item(),
                     "rate/k2": k2.item(),
                     "rate/k3": k3.item(),
+                    "rate/Ki": Ki.item(),
                 }
             )
     return history
