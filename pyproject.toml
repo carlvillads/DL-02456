@@ -1,7 +1,7 @@
 [project]
 name = "dl-02456"
 version = "2026.12.4"
-description = "Add your description here"
+description = "Final project for 02456 Deep Learning for Physics informed neural networks (PINN)"
 authors = [
     { name = "Carl Villads Priisholm", email = "s225807@dtu.dk" },
     { name = "Emilie Kuszon", email = "s221718@dtu.dk" },
