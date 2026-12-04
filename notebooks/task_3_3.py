@@ -142,7 +142,7 @@ def _(curves):
 
 
 @app.cell
-def _(LINESTYLES, results, training_figure):
+def _(LINESTYLES, results):
     _quantities = (
         ("loss/total", "Training loss"),
         ("l2/tissue", "Rel. $L_2$ error, $C_F + C_B$"),
@@ -165,10 +165,10 @@ def _(LINESTYLES, results, training_figure):
         for _axis in _axes[1]:
             _axis.set_xlabel("Iteration (L-BFGS after the grey line)")
         _handles, _labels = _axes[0, 0].get_legend_handles_labels()
-        training_figure.legend(_handles, _labels, loc="outside lower center", ncols=5)
+        training_fig.legend(_handles, _labels, loc="outside lower center", ncols=5)
 
     training_fig
-    # training_fig.savefig("task_3_3_training.pdf")
+    #training_fig.savefig("task_3_3_training.pdf")
 
 
 @app.cell
@@ -200,7 +200,7 @@ def _(LINESTYLES, results):
         _bound_axis.legend([plt.Line2D([], [], color="black", linewidth=0.9), plt.Line2D([], [], marker="o", linestyle="none", color="black", markersize=2.5, markerfacecolor="none")], ["Closed form", "PINN"], loc="upper left")
         for _axis in (_plasma_axis, _free_axis, _bound_axis):
             _axis.set_xlabel("Time [min]")
-    # solution_figure.savefig("task_3_3_solutions.pdf")
+    #solution_figure.savefig("task_3_3_solutions.pdf")
     solution_figure
 
 
