@@ -1,5 +1,6 @@
 """Kinetics trainnig functions."""
 
+from collections.abc import Callable
 from pathlib import Path
 
 import torch
@@ -18,6 +19,7 @@ def train_single_curve(
     optimizer_name: str,
     learning_rate: float,
     iteration_count: int,
+    eval: Callable[[KineticsNetworkSingleCurve], dict[str, float]] | None = None,
 ) -> list[dict[str, float]]:
     """Training for one subvject and setting up network parameters."""
     match optimizer_name.lower():  # someting seems off with the optimizer when called in config
@@ -51,7 +53,8 @@ def train_single_curve(
     for iteration in range(iteration_count):
         optimizer.step(closure)
 
-        if iteration % config.log_interval == 0:
+        # iteration_count -1 makes sure that the final state is logged as well
+        if iteration % config.log_interval == 0 or iteration == iteration_count - 1:
             K1, k2, k3 = network.rate_constants()
             history.append(
                 {
@@ -61,12 +64,16 @@ def train_single_curve(
                     "rate/K1": K1.item(),
                     "rate/k2": k2.item(),
                     "rate/k3": k3.item(),
+                    **(eval(network) if eval is not None else {}),  # for task 3.3/L2
                 }
             )
     return history
 
 
-def run_single_curve_experiment(config: KineticConfig):
+def run_single_curve_experiment(
+    config: KineticConfig,
+    eval: Callable[[KineticsNetworkSingleCurve], dict[str, float]] | None = None,
+):
     """Collect the experiment and run."""
     torch.set_default_dtype(config.dtype)
     torch.manual_seed(config.seed)
@@ -85,7 +92,7 @@ def run_single_curve_experiment(config: KineticConfig):
     )
     if config.lbfgs_iter_count > 0:
         history += train_single_curve(
-            network, tensors, config, "lbfgs", 1.0, config.lbfgs_iter_count
+            network, tensors, config, "lbfgs", 1.0, config.lbfgs_iter_count, eval
         )
     reference = fit_reference_model(exam, config.region_name, blood_vol_frac=config.V_b)
 
