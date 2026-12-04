@@ -1,6 +1,7 @@
 """Train ALL oscillator models for a specified experiment."""
 
 import argparse
+import os
 import time
 
 import matplotlib.pyplot as plt
@@ -11,6 +12,11 @@ from dl_02456.oscillator.config import OscillatorConfig
 from dl_02456.tracking import configure_tracking_mlflow
 from dl_02456.train import run_experiment
 from dl_02456.utils.config import CONFIG_DIR, resolve_config_path
+
+# stop annoying info log
+os.environ.setdefault("MLFLOW_UV_AUTO_DETECT", "false")
+# disable telemtry
+os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")
 
 
 def _parse_args() -> argparse.Namespace:
