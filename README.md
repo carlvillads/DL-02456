@@ -11,7 +11,7 @@ We used [uv](https://docs.astral.sh/uv/) for managing this project, and it is th
 
 [`src/dl_02456/`](src/dl_02456/) contains the main part of the code. Additional experiments were done in [`notebooks/`](notebooks/).
 
-Most of the modules used for task 2 are available in the [`oscillator`](src/dl_02456/oscillator/) subdirectory, and most of the modules for task 3 are available in the [`kinetics`](src/dl_02456/kinetics/) subdirectory.
+Most of the modules used for task 2 are available in the [`oscillator/`](src/dl_02456/oscillator/) subdirectory, and most of the modules for task 3 are available in the [`kinetics/`](src/dl_02456/kinetics/) subdirectory.
 
 To make our own lifes easier, and to make it easier for us to compare different models, we used [MLflow](https://mlflow.org/) for tracking experiments.
 In combination with this, we crated YAML config files ([`configs/`](configs/)) for each experiment to keep track of all (hyper)parameters.
