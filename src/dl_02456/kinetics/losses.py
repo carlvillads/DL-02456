@@ -67,6 +67,7 @@ def compute_losses(
     }
 
 
+# Included in `compute_losses`.
 # def loss_ic(model: KineticsPINN, tensors: KineticTensors):
-# we can use the first few time points to estimate an initial value and compare the models first output
-# return ic_loss
+#     # we can use the first few time points to estimate an initial value and compare the models first output
+#     return ic_loss

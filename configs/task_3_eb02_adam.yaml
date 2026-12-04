@@ -10,7 +10,7 @@ iter_count: 2000
 lbfgs_iter_count: 300
 log_interval: 50
 
-dataset_dir: '/Users/emiliekuszon/Downloads/kinmod_test/'
+dataset_dir: 'C:/DL_project/kinmod_test'
 subject_id: EB02
 region_name: Neocortex
 
