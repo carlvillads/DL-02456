@@ -1,6 +1,6 @@
 # Physics informed neural networks
 
-This is the code for our solution to the final project in [20456 Deep Learning](https://kurser.dtu.dk/course/02456).
+This is the code for our solution to the final project in [02456 Deep Learning](https://kurser.dtu.dk/course/02456).
 
 > [!NOTE]
 > No LLMs were used for any code, writing, or research of this assignment.
