@@ -28,7 +28,6 @@ dependencies = [
 [project.scripts]
 train-model = "dl_02456.train:main"
 train-experiment = "dl_02456.train_experiments:main"
-predict-model = "dl_02456.predict:main"
 launch-mlflow = "dl_02456.utils.tracking_interface:launch"
 
 [build-system]
