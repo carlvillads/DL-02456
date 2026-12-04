@@ -88,7 +88,7 @@ def run_single_curve_experiment(
     )
     network = build_model(config)
     history = train_single_curve(
-        network, tensors, config, config.optimizer, config.lr, config.iter_count
+        network, tensors, config, config.optimizer, config.lr, config.iter_count, eval
     )
     if config.lbfgs_iter_count > 0:
         history += train_single_curve(
