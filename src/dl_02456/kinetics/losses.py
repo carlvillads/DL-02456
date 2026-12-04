@@ -16,7 +16,7 @@ def compute_losses(
     network: KineticsNetworkSingleCurve, tensors: SubjectRegionTensors, config: KineticConfig
 ) -> tuple[torch.Tensor, dict[str, float]]:
     """All losses for data tissue, data plasma, physics, initial condition and total."""
-    K1, k2, k3, Ki = network.rate_constants()
+    K1, k2, k3 = network.rate_constants()
     T = tensors.time_scale
     ratio = tensors.plasma_tissue_ratio
     C_P, C_F, C_B = network(tensors.frame_time)
